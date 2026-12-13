@@ -1,0 +1,144 @@
+@import 'tailwindcss';
+
+/* 1Oak Portal v2 (demo). Layout, type and components follow the REcap+ portal; the colours are 1Oak's own:
+   cream #FAFAF8, ink #1C2211, forest #232C17 / #191F10, sage #5A6350, gold #E4C386, emerald #3F9B58, line #E4E2DA. */
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/Satoshi-Variable.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root, .theme-light {
+  --background: #fafaf8;
+  --foreground: #1c2211;
+  --card: #ffffff;
+  --card-foreground: #1c2211;
+  --popover: #ffffff;
+  --popover-foreground: #1c2211;
+  --primary: #e4c386;
+  --primary-ink: #86672a; /* gold deep enough to read as text on cream */
+  --primary-foreground: #191f10;
+  --brand: #232c17;
+  --brand-foreground: #fafaf8;
+  --secondary: #f1f0ea;
+  --secondary-foreground: #1c2211;
+  --muted: #f1f0ea;
+  --muted-foreground: #5a6350;
+  --accent: #ebeae2;
+  --accent-foreground: #1c2211;
+  --destructive: oklch(0.55 0.2 25);
+  --border: rgba(28, 34, 17, 0.11);
+  --input: rgba(28, 34, 17, 0.2);
+  --ring: #c9a35a;
+  --emerald: #3f9b58;
+  --sagelight: #8a9280;
+  --goldlight: #f0ddb0;
+  --stage-intake: #b7bcae;
+  --stage-qualified: #8a9280;
+  --stage-submitted: #e4c386;
+  --stage-escrow: #c49a4c;
+  --stage-financed: #3f9b58;
+  --radius: 0.875rem;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #11150b;
+  --foreground: #fafaf8;
+  --card: #191f10;
+  --card-foreground: #fafaf8;
+  --popover: #20281a;
+  --popover-foreground: #fafaf8;
+  --primary: #e4c386;
+  --primary-ink: #e4c386;
+  --primary-foreground: #191f10;
+  --brand: #0c0f07;
+  --brand-foreground: #fafaf8;
+  --secondary: #20281a;
+  --secondary-foreground: #fafaf8;
+  --muted: #20281a;
+  --muted-foreground: #a3aa98;
+  --accent: #262f1d;
+  --accent-foreground: #fafaf8;
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: rgba(250, 250, 248, 0.08);
+  --input: rgba(250, 250, 248, 0.14);
+  --ring: #e4c386;
+  --emerald: #5cbf77;
+  --sagelight: #7d856f;
+  --goldlight: #4a3f26;
+  --stage-intake: #6d7564;
+  --stage-qualified: #a3aa98;
+  --stage-submitted: #f0ddb0;
+  --stage-escrow: #e4c386;
+  --stage-financed: #5cbf77;
+  color-scheme: dark;
+}
+
+.dark, .theme-light { color: var(--foreground); }
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-primary: var(--primary);
+  --text-color-primary: var(--primary-ink);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-secondary: var(--secondary);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-emerald-oak: var(--emerald);
+  /* The original portal's palette names, so the ported underwriting / soft quote / term sheet code follows this theme */
+  --color-oak-cream: var(--background);
+  --color-oak-ink: var(--foreground);
+  --color-oak-dark: var(--foreground);
+  --color-oak-darker: var(--primary-foreground);
+  --color-oak-sage: var(--muted-foreground);
+  --color-oak-sagelight: var(--sagelight);
+  --color-oak-gold: var(--primary);
+  --color-oak-goldlight: var(--goldlight);
+  --color-oak-emerald: var(--emerald);
+  --color-oak-line: var(--border);
+  --shadow-card: 0 1px 2px rgba(28,34,17,0.06), 0 1px 1px rgba(28,34,17,0.04);
+  --shadow-pop: 0 8px 24px rgba(28,34,17,0.14);
+  --font-condensed: var(--font-sans);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --font-sans: 'Satoshi', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--primary); color: var(--primary-foreground); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 6px; }
+}
+
+.serif-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; color: var(--primary-ink); letter-spacing: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--primary-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
