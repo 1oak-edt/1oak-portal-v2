@@ -46,7 +46,7 @@ Updated December 13, 2026. A working demo of the next version of the 1Oak Tracke
 ## Underwriting layout (Dec 19)
 - **Live portal fonts:** Barlow for text and figures, Barlow Condensed for titles and headline KPIs, as on portal.1oaklending.com. To return to Satoshi, remove `class="fonts-live"` from the `<html>` tag in `index.html`.
 - **Pricing map:** under the sale comps, a scatter of every sale comp's $/SF against its cap rate, coloured by asset type, with the subject (purchase $/SF at our underwritten cap) and the comp average marked. Hover a dot for its address, price and cap. The rent comp chart lists up to 20 comps beside it, so both columns run level.
-- **Asset Type & Mix, compact:** the same width and type size as the comp tables, so the whole mix fits on screen. Lease dates sit behind a calendar button on each row; the unit or tenant note stays in view.
+- **Asset Type & Mix, compact:** the same width and type size as the comp tables, so the whole mix fits on screen. Every column stays in the row, lease start and end included; the figure columns are cut to what their numbers need.
 - **Deal Memo tab** now sits right after Valuation & Underwriting.
 - **Comps by type, in their columns:** the sale-by-type table sits under the pricing map and the rent-by-type table under the rent comps, so each side reads top to bottom on its own.
 - **Welcome name:** on every view's home page (team, partner, client, affiliate) the signed-in person's full name is set in the 1Oak wordmark serif, italic and deep gold, at the heading's size. It resolves like a quote board, each letter rolling through figures before locking in, and a hairline gold scan then sweeps beneath it and fades.

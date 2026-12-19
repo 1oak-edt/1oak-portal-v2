@@ -173,6 +173,10 @@ html.fonts-live h3 { font-size: 1.1rem; }
 .ticker-sweep::after { animation: ticker-scan 1.2s cubic-bezier(.2,.7,.2,1) forwards; }
 @keyframes ticker-scan { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
 
+/* Lease date fields in the Asset Type & Mix table: tight padding and a small picker icon so mm/dd/yyyy fits a 104px column */
+input.lease-date { padding-left: 4px !important; padding-right: 2px !important; font-variant-numeric: tabular-nums; }
+input.lease-date::-webkit-calendar-picker-indicator { margin-left: 2px; padding: 0; width: 11px; height: 11px; opacity: .55; }
+
 /* Chart series slots (dataviz validator: all three pairs pass CVD and normal-vision checks, light on #fff, dark on #191f10).
    Used by the comps pricing map; "other" is the neutral for any type past the third. */
 :root, .theme-light { --viz-1: #b07f22; --viz-2: #2f6fc0; --viz-3: #a8437f; --viz-other: #8a9280; }

@@ -147,7 +147,6 @@ export function AssetMixCard({ uw, calc, update, lead, addresses, onAddressesCha
   // Which table "Add component" at the top adds to. Falls back to the main address if that table is removed.
   const facts = useMemo(() => propertyFacts(lead, addresses, uw.mix), [lead.year_built, lead.year_renovated, addresses, uw.mix]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [leaseOpen, setLeaseOpen] = useState<string | null>(null); // the row whose lease dates are showing
   const active = groups.some((g) => g.id === activeId) ? activeId : null;
 
   const setRow = (id: string, patch: Partial<AssetMixRow>) =>
@@ -193,13 +192,13 @@ export function AssetMixCard({ uw, calc, update, lead, addresses, onAddressesCha
     const curMo = sumBy(rows, (r) => rowMonthlyRent(r, "current"));
     const proMo = sumBy(rows, (r) => rowMonthlyRent(r, "proforma"));
     const vacant = rows.filter((r) => r.vacant).reduce((a, r) => a + num0(r.units), 0);
-    // Sized and typed like the comp tables below (same width, 12px), so the mix reads as one page with them. Lease dates
-    // sit behind the calendar button on each row; the unit / tenant note stays in view.
+    // Sized and typed like the comp tables below (12px), so the mix reads as one page with them. Every column, lease dates
+    // included, stays in the row; the numeric columns are cut to what their figures need.
     return (
       <div className="overflow-x-auto [&_input]:text-[12px] [&_select]:text-[12px] [&_input]:py-0.5 [&_select]:py-0.5">
         <table className="w-full min-w-[1280px] table-fixed">
           <colgroup>
-            {[118, 138, 66, 50, 72, 58, 96, 96, 92, 92, 100, 100, 0, 34, 28].map((wd, i) => (
+            {[104, 134, 58, 44, 64, 52, 78, 78, 78, 78, 90, 90, 0, 104, 104, 28].map((wd, i) => (
               <col key={i} style={wd ? { width: wd } : undefined} />
             ))}
           </colgroup>
@@ -218,22 +217,21 @@ export function AssetMixCard({ uw, calc, update, lead, addresses, onAddressesCha
               <th className={cthR}>Current annual</th>
               <th className={cthR}>Pro forma annual</th>
               <th className={cth}>Unit / tenant</th>
-              <th className={cth} title="Lease start and end">Lease</th>
+              <th className={cth}>Lease start</th>
+              <th className={cth}>Lease end</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={15} className="px-2 py-3 text-[12px] text-oak-sagelight">
+                <td colSpan={16} className="px-2 py-3 text-[12px] text-oak-sagelight">
                   No components at this address yet. Use “+ Add component”.
                 </td>
               </tr>
             )}
             {rows.map((row) => {
               const totalSf = rowTotalSf(row);
-              const open = leaseOpen === row.id;
-              const hasLease = Boolean(row.leaseStart || row.leaseEnd);
               return (
                 <Fragment key={row.id}>
                   <tr className={`border-t border-oak-line/60 ${row.vacant ? "bg-amber-500/[0.06]" : ""}`}>
@@ -264,21 +262,11 @@ export function AssetMixCard({ uw, calc, update, lead, addresses, onAddressesCha
                     <td className={ctd}>
                       <TextField ariaLabel="Unit or tenant" placeholder="Unit 201, tenant..." value={row.description} onChange={(description) => setRow(row.id, { description })} />
                     </td>
-                    <td className="px-0.5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => setLeaseOpen(open ? null : row.id)}
-                        aria-expanded={open}
-                        aria-label={open ? "Hide lease dates" : "Lease dates"}
-                        title={hasLease ? `Lease ${row.leaseStart || "?"} to ${row.leaseEnd || "?"}` : "Add lease dates"}
-                        className={`relative rounded-md p-1 ${open ? "bg-oak-sage/15 text-oak-sage" : hasLease ? "text-oak-sage hover:bg-foreground/[0.05]" : "text-oak-line hover:text-oak-sagelight"}`}
-                      >
-                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-                          <rect x="3" y="4.5" width="14" height="12.5" rx="1.5" />
-                          <path d="M3 8.5h14M7 2.5v4M13 2.5v4" strokeLinecap="round" />
-                        </svg>
-                        {hasLease && !open && <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-oak-emerald" />}
-                      </button>
+                    <td className={ctd}>
+                      <TextField ariaLabel="Lease start date" type="date" className="lease-date" value={row.leaseStart} onChange={(leaseStart) => setRow(row.id, { leaseStart })} />
+                    </td>
+                    <td className={ctd}>
+                      <TextField ariaLabel="Lease end date" type="date" className="lease-date" value={row.leaseEnd} onChange={(leaseEnd) => setRow(row.id, { leaseEnd })} />
                     </td>
                     <td className="text-right">
                       {uw.mix.length > 1 && (
@@ -288,17 +276,6 @@ export function AssetMixCard({ uw, calc, update, lead, addresses, onAddressesCha
                       )}
                     </td>
                   </tr>
-                  {open && (
-                    <tr className="bg-foreground/[0.02]">
-                      <td colSpan={15} className="px-2 py-1.5">
-                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-oak-sage">
-                          <span className="font-semibold uppercase tracking-wide">Lease</span>
-                          <label className="flex items-center gap-1.5">Start <TextField ariaLabel="Lease start date" type="date" className="w-[140px]" value={row.leaseStart} onChange={(leaseStart) => setRow(row.id, { leaseStart })} /></label>
-                          <label className="flex items-center gap-1.5">End <TextField ariaLabel="Lease end date" type="date" className="w-[140px]" value={row.leaseEnd} onChange={(leaseEnd) => setRow(row.id, { leaseEnd })} /></label>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
                 </Fragment>
               );
             })}
@@ -317,7 +294,7 @@ export function AssetMixCard({ uw, calc, update, lead, addresses, onAddressesCha
               <td className={ctdR}>{money(proMo)}</td>
               <td className={ctdR}>{money(cur)}</td>
               <td className={ctdR}>{money(pro)}</td>
-              <td colSpan={3} />
+              <td colSpan={4} />
             </tr>
           </tfoot>
         </table>
