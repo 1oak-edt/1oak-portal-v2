@@ -27,7 +27,7 @@ function TasksPanel({ deal }: { deal: Deal }) {
   return (
     <Card>
       <CardHead title="Tasks" desc={`${tasks.filter((t) => t.status === 'Open').length} open`} />
-      <div className="p-5 pt-4">
+      <div className="p-6 pt-4">
         <div className="mb-3 flex flex-wrap gap-1.5">{['Broker BOV', 'Rent Comps', 'Sale Comps', 'Request Call', 'Term Sheet'].map((p) => <button key={p} onClick={() => add(p)} className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary">+ {p}</button>)}</div>
         <ul className="grid gap-1.5">
           {tasks.map((t) => (
@@ -57,8 +57,8 @@ function CommentsPanel({ deal }: { deal: Deal }) {
   return (
     <Card>
       <CardHead title="Comments" desc="Visible to the 1Oak team only" />
-      <div className="p-5 pt-4">
-        <ul className="grid gap-4">
+      <div className="p-6 pt-4">
+        <ul className="grid gap-5">
           {comments.map((c) => <li key={c.id} className="flex gap-3"><Avatar name={c.author} /><div className="min-w-0"><p className="text-sm"><span className="font-medium">{c.author}</span><span className="ml-2 text-xs text-muted-foreground">{timeAgo(c.at)}</span></p><p className="mt-0.5 text-sm leading-relaxed text-foreground/85">{c.body}</p></div></li>)}
           {comments.length === 0 && <li className="text-sm text-muted-foreground">No comments yet.</li>}
         </ul>
@@ -96,12 +96,12 @@ function Overview({ deal }: { deal: Deal }) {
   const s = useStore()
   const history = s.history.filter((h) => h.deal_id === deal.id).slice().reverse()
   return (
-    <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
-      <div className="grid content-start gap-4">
+    <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+      <div className="grid content-start gap-5">
         <Card className="relative overflow-hidden">
           <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-primary/20 blur-[5rem]" />
           <CardHead title={<span className="flex items-center gap-2"><Sparkles className="size-4 text-primary" />Deal summary</span>} desc="What we know, and why it matters" action={<Badge tone="gold">{fmtPct(ltv(deal), 0)} LTV</Badge>} />
-          <div className="relative p-5 pt-4">
+          <div className="relative p-6 pt-4">
             <p className="text-sm leading-relaxed text-foreground/85">{deal.summary || 'No summary yet. Add a comment to brief the team.'}</p>
             <Relationships deal={deal} />
             {deal.highlights.length > 0 && <ul className="mt-4 grid gap-2">{deal.highlights.map((h) => <li key={h} className="flex items-start gap-2.5 text-sm"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{h}</li>)}</ul>}
@@ -111,12 +111,12 @@ function Overview({ deal }: { deal: Deal }) {
         <SourcesUsesCard rows={deal.sources_uses} loanAmount={deal.loan_amount} value={deal.value || deal.purchase_price || 0} onSave={(rows) => { s.updateSourcesUses(deal.id, rows); s.notify('Sources & uses saved') }} from={(() => { const lead = s.inbox.find((i) => i.deal_id === deal.id && i.submission_id); const sub = lead ? s.submissions.find((x) => x.id === lead.submission_id) : null; return sub ? `package ${sub.ref} from ${s.affiliates.find((a) => a.id === sub.affiliate_id)?.company}` : undefined })()} />
         <CommentsPanel deal={deal} />
       </div>
-      <div className="grid content-start gap-4">
+      <div className="grid content-start gap-5">
         <ScheduleCard refTo={{ deal_id: deal.id }} label="this deal" defaultPeople={['Charlie Thomas', 'Devin Hunter']} quick={DEAL_QUICK} />
         <TasksPanel deal={deal} />
         <Card>
           <CardHead title="Stage history" />
-          <ul className="flex flex-col gap-3 p-5 text-sm">
+          <ul className="flex flex-col gap-3 p-6 text-sm">
             {history.map((h) => <li key={h.id} className="flex items-center justify-between gap-3"><span>{h.from ? <>{h.from} <ArrowRight className="inline size-3" /> {h.to}</> : `Created in ${h.to}`}<span className="block text-xs text-muted-foreground">{h.by}</span></span><span className="text-xs text-muted-foreground">{timeAgo(h.at)}</span></li>)}
           </ul>
         </Card>
@@ -132,13 +132,13 @@ function DataRoom({ deal }: { deal: Deal }) {
   const docs = s.docs.filter((d) => d.deal_id === deal.id)
   const upload = (files: FileList | null) => { if (!files) return; for (const f of Array.from(files)) s.addDoc(deal.id, f.name, cat, f.size > 1e6 ? `${(f.size / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(f.size / 1e3))} KB`); s.notify(`${files.length} file${files.length === 1 ? '' : 's'} added to ${cat}`) }
   return (
-    <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+    <div className="grid gap-5 lg:grid-cols-[260px_1fr]">
       <Card className="p-2">
         {DOC_CATEGORIES.map((c) => { const n = docs.filter((d) => d.category === c).length; return <button key={c} onClick={() => setCat(c)} className={cn('flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm', cat === c ? 'bg-primary/15 font-medium text-primary' : 'hover:bg-accent')}><Folder className="size-4" /><span className="flex-1 truncate">{c}</span>{n > 0 && <span className="text-xs text-muted-foreground">{n}</span>}</button> })}
       </Card>
       <Card>
         <CardHead title={cat} desc="Demo: files are listed, not stored" action={<label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground"><Upload className="size-4" />Upload<input type="file" multiple className="sr-only" onChange={(e) => { upload(e.target.files); e.target.value = '' }} /></label>} />
-        <ul className="divide-y p-5 pt-3">
+        <ul className="divide-y p-6 pt-3">
           {docs.filter((d) => d.category === cat).map((d) => <li key={d.id} className="flex items-center gap-3 py-2.5 text-sm"><FileText className="size-4 text-primary" /><span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>{d.from_package && <Badge tone="gold">Affiliate package</Badge>}<span className="text-xs text-muted-foreground">{d.size} · {d.by} · {timeAgo(d.at)}</span><Btn variant="ghost" size="icon" aria-label={`Remove ${d.name}`} onClick={() => s.removeDoc(d.id)}><Trash2 /></Btn></li>)}
           {!docs.some((d) => d.category === cat) && <li><Empty>No files in {cat} yet.</Empty></li>}
         </ul>
@@ -162,8 +162,8 @@ function Checklist({ deal }: { deal: Deal }) {
   const done = loan.escrow.filter((e) => e.done).length
   const groups = [...new Set(loan.escrow.map((e) => e.group))]
   return (
-    <div className="mx-auto grid max-w-4xl gap-4">
-      <Card className="flex flex-wrap items-center gap-4 p-5">
+    <div className="mx-auto grid max-w-4xl gap-5">
+      <Card className="flex flex-wrap items-center gap-5 p-6">
         <div className="min-w-0 flex-1"><p className="text-sm text-muted-foreground">Loan file {loan.loan_no}</p><p className="text-lg font-semibold">{done} of {loan.escrow.length} items cleared</p></div>
         <div className="h-2 w-48 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${(done / loan.escrow.length) * 100}%` }} /></div>
         <Btn onClick={() => s.openClient(loan.client_id)}><Briefcase />Open in Clients</Btn>
@@ -196,7 +196,7 @@ function AllocateModal({ deal, onClose }: { deal: Deal; onClose: () => void }) {
   useEffect(() => { if (p) setRate(String(Math.min(p.target_yield, deal.rate - p.servicing_spread))) }, [pid]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Modal title="Add partner capital" onClose={onClose}>
-      <div className="grid gap-4">
+      <div className="grid gap-5">
         <div><label className={labelCls}>Partner</label><select value={pid} onChange={(e) => setPid(e.target.value)} className={inputCls}>{s.partners.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.type})</option>)}</select></div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className={labelCls}>Amount</label><input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={p ? `${fmtUsd(p.min_ticket)} to ${fmtUsd(p.max_ticket)}` : '$'} className={inputCls} /></div>
@@ -219,11 +219,11 @@ function CapitalStack({ deal }: { deal: Deal }) {
   const memo = useDealMemo(deal)
   const [preview, setPreview] = useState(false)
   return (
-    <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
-      <div className="grid content-start gap-4">
+    <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+      <div className="grid content-start gap-5">
         <Card>
           <CardHead title="Capital stack" desc={`${fmtFull(deal.loan_amount)} loan: who funds it`} action={<Btn size="sm" variant="primary" onClick={() => setAdding(true)}><Plus />Add partner capital</Btn>} />
-          <div className="p-5">
+          <div className="p-6">
             <div className="flex h-4 overflow-hidden rounded-full bg-muted">
               <span className="bg-emerald-oak" style={{ width: pctOf(cap.committed) }} title="Partners committed or funded" />
               <span className="bg-primary" style={{ width: pctOf(cap.indicated) }} title="Indicated" />
@@ -236,13 +236,13 @@ function CapitalStack({ deal }: { deal: Deal }) {
           </div>
           <div className="overflow-x-auto border-t">
             <table className="w-full min-w-[620px] text-sm">
-              <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-5 py-2.5 font-medium">Partner</th><th className="px-3 py-2.5 text-right font-medium">Amount</th><th className="px-3 py-2.5 text-right font-medium">Share</th><th className="px-3 py-2.5 text-right font-medium">Coupon</th><th className="px-3 py-2.5 font-medium">Status</th><th className="w-10" /></tr></thead>
+              <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-6 py-2.5 font-medium">Partner</th><th className="px-3 py-2.5 text-right font-medium">Amount</th><th className="px-3 py-2.5 text-right font-medium">Share</th><th className="px-3 py-2.5 text-right font-medium">Coupon</th><th className="px-3 py-2.5 font-medium">Status</th><th className="w-10" /></tr></thead>
               <tbody className="divide-y">
                 {cap.parts.map((p) => {
                   const partner = s.partners.find((x) => x.id === p.partner_id)
                   return (
                     <tr key={p.id}>
-                      <td className="px-5 py-3"><button onClick={() => s.openPartner(p.partner_id)} className="font-medium hover:text-primary">{partner?.name}</button><span className="block text-xs text-muted-foreground">{p.note || partner?.type}</span></td>
+                      <td className="px-6 py-3"><button onClick={() => s.openPartner(p.partner_id)} className="font-medium hover:text-primary">{partner?.name}</button><span className="block text-xs text-muted-foreground">{p.note || partner?.type}</span></td>
                       <td className="px-3 py-3 text-right tabular-nums">{fmtFull(p.amount)}</td>
                       <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">{((p.amount / deal.loan_amount) * 100).toFixed(1)}%</td>
                       <td className="px-3 py-3 text-right tabular-nums">{p.partner_rate}%</td>
@@ -251,14 +251,14 @@ function CapitalStack({ deal }: { deal: Deal }) {
                     </tr>
                   )
                 })}
-                {cap.parts.length === 0 && <tr><td colSpan={6} className="px-5 py-6 text-center text-muted-foreground">No partner capital yet. 1Oak's fund holds the whole loan.</td></tr>}
+                {cap.parts.length === 0 && <tr><td colSpan={6} className="px-6 py-6 text-center text-muted-foreground">No partner capital yet. 1Oak's fund holds the whole loan.</td></tr>}
               </tbody>
             </table>
           </div>
         </Card>
         <Card>
           <CardHead title="Partner deal memo" desc="The synopsis and ratings partners see with this deal, built from the underwriting" action={<Btn size="sm" onClick={() => setPreview(true)}>Preview as a partner</Btn>} />
-          <div className="grid gap-5 p-5 md:grid-cols-[auto_1fr]">
+          <div className="grid gap-5 p-6 md:grid-cols-[auto_1fr]">
             <div className="flex flex-col items-center gap-1.5 text-center">
               <GradeRing memo={memo} size={76} />
               <p className="text-sm font-semibold">{memo.verdict}</p>
@@ -275,7 +275,7 @@ function CapitalStack({ deal }: { deal: Deal }) {
               ))}
             </ul>
           </div>
-          <p className="border-t px-5 py-3 text-xs text-muted-foreground">Confidence rises as documents land in the Data Room: appraisals and BOVs verify value, financials verify cash flow, borrower and purchase documents verify the sponsor.</p>
+          <p className="border-t px-6 py-3 text-xs text-muted-foreground">Confidence rises as documents land in the Data Room: appraisals and BOVs verify value, financials verify cash flow, borrower and purchase documents verify the sponsor.</p>
         </Card>
       </div>
       <Card className="self-start">

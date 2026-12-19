@@ -99,7 +99,7 @@ export function InternalMemo({ deal }: { deal: Deal }) {
   const pnlNum = (p: PnL, res: PnLResult, k: keyof PnL) => (k === 'grossRent' ? res.pgi - Number(p.reimbursements || 0) - Number(p.otherIncome || 0) : Number(p[k] || 0))
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-4">
+    <div className="mx-auto grid max-w-6xl gap-5">
       {/* toolbar */}
       <div className="no-print flex flex-wrap items-center gap-2 rounded-xl border bg-card px-4 py-3">
         <BookOpen className="size-4 text-primary" />
@@ -112,14 +112,14 @@ export function InternalMemo({ deal }: { deal: Deal }) {
         <Btn size="sm" variant="primary" onClick={() => ref.current && printMemo(ref.current, `Deal memo - ${deal.property}`)}><Printer />Print / save PDF</Btn>
       </div>
 
-      <div ref={ref} className="grid gap-4">
+      <div ref={ref} className="grid gap-5">
         {/* 1. exactly the partner memo */}
         <MemoBody deal={deal} internal />
 
         <div className="flex items-center gap-3 pt-2"><span className="h-px flex-1 bg-border" /><span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Full underwriting</span><span className="h-px flex-1 bg-border" /></div>
 
         {/* 2. the request and the sponsor */}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
           <Section icon={Users} title="Borrower & request" desc="Who we are lending to, and what they asked for">
             <KV rows={[
               ['Borrower', deal.borrower],
@@ -137,7 +137,7 @@ export function InternalMemo({ deal }: { deal: Deal }) {
             ]} />
           </Section>
           <Section icon={Scale} title="Sources & uses" desc="From the deal and its underwriting">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sources</p>
                 <ul className="grid gap-1.5 text-sm">{sourceRows.map(([k, v]) => <li key={k} className="flex justify-between gap-2"><span>{k}</span><span className="tabular-nums">{fmtFull(v)}</span></li>)}</ul>
@@ -172,8 +172,8 @@ export function InternalMemo({ deal }: { deal: Deal }) {
                     <td className="px-2 py-1.5 text-muted-foreground">{row.type}{row.subtype ? ` · ${row.subtype}` : ''}</td>
                     <td className={TD}>{row.units}</td>
                     <td className={TD}>{Math.round(sf).toLocaleString('en-US')}</td>
-                    <td className={TD}>{m2(row.currentRent)}</td>
-                    <td className={TD}>{m2(row.proformaRent)}{row.proformaRent > row.currentRent && <span className="ml-1 text-[11px] text-emerald-oak">+{p1(((row.proformaRent - row.currentRent) / row.currentRent) * 100, 0)}</span>}</td>
+                    <td className={TD}>{row.vacant ? <span className="font-semibold uppercase text-amber-700 dark:text-amber-300">Vacant</span> : m2(row.currentRent)}</td>
+                    <td className={TD}>{m2(row.proformaRent)}{!row.vacant && row.currentRent > 0 && row.proformaRent > row.currentRent && <span className="ml-1 text-[11px] text-emerald-oak">+{p1(((row.proformaRent - row.currentRent) / row.currentRent) * 100, 0)}</span>}</td>
                     <td className={TD}>{sf > 0 ? m2(cur / sf) : '—'}</td>
                     <td className={TD}>{m0(cur)}</td>
                     <td className={TD}>{m0(rowAnnualRent(row, 'proforma'))}</td>
@@ -205,7 +205,7 @@ export function InternalMemo({ deal }: { deal: Deal }) {
         </Section>
 
         {/* 5. valuation and 6. loan sizing */}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
           <Section icon={Calculator} title="Valuation" desc={`Basis used: ${BASIS_LABELS[uw.valueBasis]}`}>
             <Table min={420}>
               <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 pr-3 font-medium">Approach</th><th className={TH}>Input</th><th className={TH}>Value</th><th className={TH}>$/SF</th></tr></thead>
@@ -346,7 +346,7 @@ export function InternalMemo({ deal }: { deal: Deal }) {
         </Section>
 
         {/* 8. LOI / term sheet, and 9. file progress */}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
           <Section icon={FileSignature} title="LOI / term sheet" desc={ts ? 'Key terms as drafted on the Term Sheet tab' : 'No term sheet drafted yet'}>
             {ts ? (
               <KV rows={[

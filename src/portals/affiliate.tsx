@@ -107,7 +107,7 @@ export function PackageView({ sub, mode }: { sub: Submission; mode: 'team' | 'af
   const aff = s.affiliates.find((a) => a.id === sub.affiliate_id)
   const value = sub.request.as_is_value || sub.request.purchase_price
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-gradient-to-br from-primary/[0.08] to-transparent p-4">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">Package {sub.ref}</p>
@@ -121,7 +121,7 @@ export function PackageView({ sub, mode }: { sub: Submission; mode: 'team' | 'af
         </div>
         <div className="w-full"><Track sub={sub} /></div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Block icon={Users} title="Borrower & sponsor">
           <KV rows={[['Borrowing entity', sub.borrower.entity], ['Sponsors / guarantors', sub.borrower.sponsors], ['Contact', sub.borrower.contact], ['Email / phone', <span className="font-normal">{sub.borrower.email}<span className="block">{sub.borrower.phone}</span></span>], ['Combined net worth', sub.borrower.net_worth ? fmtUsd(sub.borrower.net_worth) : ''], ['Liquidity', sub.borrower.liquidity ? fmtUsd(sub.borrower.liquidity) : ''], ['Credit', sub.borrower.credit], ['Experience', <span className="font-normal">{sub.borrower.experience}</span>]]} />
         </Block>
@@ -239,7 +239,7 @@ function SubmitWizard({ affiliate, onDone }: { affiliate: Affiliate; onDone: () 
         {step === 0 && (
           <>
             <CardHead title="Borrower & property" desc="Who is borrowing, who stands behind the loan, and what secures it" />
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="grid gap-5 p-6 sm:grid-cols-2">
               <Field label="Borrowing entity"><input value={d.borrower.entity} onChange={B('entity')} placeholder="e.g. Saguaro Flats Holdings LLC" className={cn(inputCls, err(0, 'Borrowing entity') && 'border-[#d2452c]')} /></Field>
               <Field label="Sponsors / guarantors" hint="Separate names with commas"><input value={d.borrower.sponsors} onChange={B('sponsors')} className={cn(inputCls, err(0, 'Sponsors / guarantors') && 'border-[#d2452c]')} /></Field>
               <Field label="Borrower contact"><input value={d.borrower.contact} onChange={B('contact')} className={cn(inputCls, err(0, 'Borrower contact') && 'border-[#d2452c]')} /></Field>
@@ -268,7 +268,7 @@ function SubmitWizard({ affiliate, onDone }: { affiliate: Affiliate; onDone: () 
         {step === 1 && (
           <>
             <CardHead title="Loan request" desc="What the borrower needs, by when, and how 1Oak gets repaid" />
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="grid gap-5 p-6 sm:grid-cols-2">
               <Field label="Loan type"><select value={d.request.loan_type} onChange={(e) => setReq({ loan_type: e.target.value })} className={inputCls}>{LOAN_TYPES.map((l) => <option key={l}>{l}</option>)}</select></Field>
               <Field label="Loan amount requested">{moneyIn(d.request.loan_amount, (n) => setReq({ loan_amount: n }), 'Loan amount', err(1, 'Loan amount'))}</Field>
               <Field label="Term (months)"><select value={d.request.term_months} onChange={(e) => setReq({ term_months: Number(e.target.value) })} className={inputCls}>{[12, 18, 24, 36].map((m) => <option key={m} value={m}>{m} months</option>)}</select></Field>
@@ -286,14 +286,14 @@ function SubmitWizard({ affiliate, onDone }: { affiliate: Affiliate; onDone: () 
         {step === 2 && (
           <>
             <CardHead title="Sources & uses" desc="Every dollar into the deal, and every dollar out. It must balance, and it carries into the deal when 1Oak opens it." />
-            <div className="p-5"><SourcesUsesEditor rows={d.su} onChange={(su) => setD({ ...d, su: su.map((r) => (r.label === '1Oak senior loan' ? { ...r, amount: d.request.loan_amount } : r)) })} lockLoan={d.request.loan_amount} value={d.request.as_is_value || d.request.purchase_price} /></div>
+            <div className="p-6"><SourcesUsesEditor rows={d.su} onChange={(su) => setD({ ...d, su: su.map((r) => (r.label === '1Oak senior loan' ? { ...r, amount: d.request.loan_amount } : r)) })} lockLoan={d.request.loan_amount} value={d.request.as_is_value || d.request.purchase_price} /></div>
           </>
         )}
 
         {step === 3 && (
           <>
             <CardHead title="Pre data room" desc="What 1Oak needs for a desktop underwriting. Upload what you have. Nothing is required, but every empty item needs a reason." />
-            <div className="p-5">
+            <div className="p-6">
               <p className="mb-3 flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"><Lock className="size-3.5 shrink-0 text-primary" />Files are shared only with the 1Oak team and move into the deal's Data Room when 1Oak opens the deal. Demo: file names are listed, files are not stored.</p>
               <ul className="grid gap-2">
                 {SUBMISSION_DOCS.map((def) => {
@@ -308,7 +308,7 @@ function SubmitWizard({ affiliate, onDone }: { affiliate: Affiliate; onDone: () 
         {step === 4 && (
           <>
             <CardHead title="Review & submit" desc="Check the package before it goes to 1Oak" />
-            <div className="grid gap-4 p-5">
+            <div className="grid gap-5 p-6">
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Request</p><p className="text-lg font-semibold tabular-nums">{fmtUsd(d.request.loan_amount)}</p><p className="text-xs text-muted-foreground">{d.request.loan_type} · {d.request.term_months} mo</p></div>
                 <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Sources & uses</p><p className={cn('text-lg font-semibold', t.balanced ? 'text-emerald-oak' : 'text-[#c23b22]')}>{t.balanced ? 'Balanced' : 'Not balanced'}</p><p className="text-xs text-muted-foreground">{fmtUsd(t.uses)} total project</p></div>
@@ -331,7 +331,7 @@ function SubmitWizard({ affiliate, onDone }: { affiliate: Affiliate; onDone: () 
           </>
         )}
 
-        <div className="flex items-center gap-2 border-t px-5 py-3">
+        <div className="flex items-center gap-2 border-t px-6 py-3">
           {step > 0 && <Btn onClick={() => setStep(step - 1)}><ArrowLeft />Back</Btn>}
           {tried[step] && problems[step]?.length > 0 && <p className="text-xs text-[#c23b22] dark:text-[#ef7a5f]">Still needed: {problems[step].join(', ')}</p>}
           <span className="ml-auto" />
@@ -381,23 +381,23 @@ export function AffiliatePortal({ affiliateId, onSignOut }: { affiliateId: strin
     <PortalFrame title={a.company} sub="Affiliate portal" person={a.contact} nav={nav} onSignOut={onSignOut} contactNote={`Your 1Oak relationship lead is ${a.owner}. Questions on a package? Reply to any 1Oak email, or call (602) 555-0100.`}>
       {s.portalView === 'home' && (
         <div>
-          <PageHead title={`Welcome back, ${a.contact.split(' ')[0]}`} desc={`${a.type} portal. Send 1Oak a deal as a complete package and follow it from review to funding.`}><Btn variant="primary" onClick={() => s.setPortalView('submit')}><Send />Submit a deal</Btn></PageHead>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <PageHead title="Welcome back," name={a.contact} desc={`${a.type} portal. Send 1Oak a deal as a complete package and follow it from review to funding.`}><Btn variant="primary" onClick={() => s.setPortalView('submit')}><Send />Submit a deal</Btn></PageHead>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Packages submitted" value={String(subs.length)} foot={`${fmtUsd(subs.reduce((n, x) => n + x.request.loan_amount, 0))} requested`} sub="Through this portal" />
             <StatCard label="In review" value={String(statuses.filter((x) => x.step <= 1 && !x.closed).length)} foot="Received or under review" sub="1Oak replies within one business day" />
             <StatCard label="Live with 1Oak" value={String(live.length)} foot={live.length ? fmtUsd(live.reduce((n, d) => n + d.loan_amount, 0)) : 'None yet'} sub="Intake through escrow" />
             <StatCard label="Funded" value={fmtUsd(funded.reduce((n, d) => n + d.loan_amount, 0))} foot={`${funded.length} loan${funded.length === 1 ? '' : 's'} closed`} sub={a.agreement === 'Signed' ? `Fee: ${a.fee}` : 'Fee agreement pending'} />
           </div>
           {missing > 0 && <button onClick={() => s.setPortalView('submissions')} className="mt-4 flex w-full items-center gap-3 rounded-lg border border-primary/50 bg-primary/10 px-4 py-3 text-left text-sm"><CircleAlert className="size-4 shrink-0 text-primary" /><span className="flex-1"><span className="font-medium">{missing} document{missing === 1 ? '' : 's'} still outstanding</span> across your packages. Sending them speeds up the soft quote.</span><ArrowRight className="size-4 text-primary" /></button>}
-          <div className="mt-6 grid gap-4 xl:grid-cols-[1.5fr_1fr]">
+          <div className="mt-6 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
             <Card>
               <CardHead title="Recent submissions" action={<button onClick={() => s.setPortalView('submissions')} className="text-xs text-primary hover:underline">See all</button>} />
               <ul className="grid gap-0.5 p-2">{subs.slice(0, 4).map((x) => <SubmissionRow key={x.id} sub={x} stacked onOpen={() => { s.setPortalView('submissions'); setOpen(x.id) }} />)}{subs.length === 0 && <li className="p-3"><Empty>No submissions yet. Your first package takes about 10 minutes.</Empty></li>}</ul>
             </Card>
             <Card>
               <CardHead title={<span className="flex items-center gap-2"><Handshake className="size-4 text-primary" />What 1Oak lends on</span>} />
-              <dl className="grid gap-2.5 p-5 pt-3 text-sm">{CRITERIA.map(([k, v]) => <div key={k} className="grid grid-cols-[96px_1fr] gap-3"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}</dl>
-              <p className="flex items-center gap-2 border-t px-5 py-3 text-xs text-muted-foreground"><ShieldCheck className="size-3.5 text-primary" />Fee agreement: {a.agreement}{a.fee ? ` · ${a.fee}` : ''}</p>
+              <dl className="grid gap-2.5 p-6 pt-3 text-sm">{CRITERIA.map(([k, v]) => <div key={k} className="grid grid-cols-[96px_1fr] gap-3"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}</dl>
+              <p className="flex items-center gap-2 border-t px-6 py-3 text-xs text-muted-foreground"><ShieldCheck className="size-3.5 text-primary" />Fee agreement: {a.agreement}{a.fee ? ` · ${a.fee}` : ''}</p>
             </Card>
           </div>
         </div>
@@ -411,7 +411,7 @@ export function AffiliatePortal({ affiliateId, onSignOut }: { affiliateId: strin
       {s.portalView === 'submissions' && (
         <div>
           <PageHead title="My submissions" desc="Every package you've sent, where it stands, and what's still outstanding."><Btn variant="primary" onClick={() => s.setPortalView('submit')}><Send />Submit a deal</Btn></PageHead>
-          <Card><div className="hidden grid-cols-[1fr_200px_minmax(0,1.3fr)] gap-3 border-b px-5 py-2.5 text-xs text-muted-foreground lg:grid"><span>Deal</span><span>Package</span><span>Status</span></div><ul className="grid gap-0.5 p-2">{subs.map((x) => <SubmissionRow key={x.id} sub={x} onOpen={() => setOpen(x.id)} />)}{subs.length === 0 && <li className="p-3"><Empty>Nothing submitted yet.</Empty></li>}</ul></Card>
+          <Card><div className="hidden grid-cols-[1fr_200px_minmax(0,1.3fr)] gap-3 border-b px-6 py-2.5 text-xs text-muted-foreground lg:grid"><span>Deal</span><span>Package</span><span>Status</span></div><ul className="grid gap-0.5 p-2">{subs.map((x) => <SubmissionRow key={x.id} sub={x} onOpen={() => setOpen(x.id)} />)}{subs.length === 0 && <li className="p-3"><Empty>Nothing submitted yet.</Empty></li>}</ul></Card>
         </div>
       )}
       {opened && <Modal xl title={`Package ${opened.ref}`} onClose={() => setOpen(null)}><PackageView sub={opened} mode="affiliate" /></Modal>}

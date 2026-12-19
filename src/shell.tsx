@@ -6,6 +6,7 @@ import { ThemeToggle } from '@/lib/theme'
 import { AFFILIATE_TYPES, ASSET_CLASSES, DEAL_SOURCES, LOAN_TYPES, TEAM, TEAM_NAMES, fmtUsd, isoDay, timeAgo, titleOf, type Deal } from './data/model'
 import { useStore, type View } from './store'
 import { Avatar, Badge, Btn, Modal, inputCls, labelCls } from './ui'
+import { BlueprintGrid, CityClock } from './fx'
 
 // ---------------------------------------------------------------- brand
 export function Logo({ className }: { className?: string }) {
@@ -52,7 +53,7 @@ export function AccessScreen() {
     <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       <div className="dark relative hidden overflow-hidden bg-[#191f10] lg:block">
         <div aria-hidden className="absolute -left-24 top-1/3 size-[520px] rounded-full bg-primary/15 blur-[120px]" />
-        <div aria-hidden className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #fafaf8 1px, transparent 0)', backgroundSize: '22px 22px' }} />
+        <BlueprintGrid cell={56} className="text-[#fafaf8]" />
         <div className="relative flex h-full flex-col justify-between p-10">
           <span className="flex items-center gap-3.5"><Logo className="size-11" /><Wordmark className="text-[20px]" /></span>
           <div>
@@ -60,7 +61,7 @@ export function AccessScreen() {
             <p className="max-w-lg text-4xl font-medium leading-[1.08] tracking-[-0.03em]">One record behind every loan, <span className="serif-accent">every partner</span>, and every borrower.</p>
             <p className="mt-4 max-w-md text-foreground/70">The team works the pipeline. Partners see the opportunities we share and their own statements. Clients see their loans. Affiliates send us deals. Same data, four views.</p>
           </div>
-          <p className="font-mono text-xs text-foreground/50">Demo environment · fictional data · changes reset on reload</p>
+          <p className="font-mono text-xs text-foreground/50">Demo environment · example data · changes reset on reload</p>
         </div>
       </div>
       <div className="flex items-center justify-center p-6">
@@ -135,7 +136,7 @@ export function Sidebar({ collapsed, mobileOpen, onNavigate }: { collapsed: bool
   }
   return (
     <aside className={cn('fixed inset-y-0 left-0 z-50 flex flex-col border-r bg-card transition-[width,transform] duration-300 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0', collapsed ? 'lg:w-[68px]' : 'lg:w-64', mobileOpen ? 'w-64 translate-x-0' : 'w-64 -translate-x-full')}>
-      <div className={cn('flex h-14 shrink-0 items-center border-b px-4', collapsed && 'lg:justify-center lg:px-0')}>
+      <div className={cn('flex h-16 shrink-0 items-center border-b px-4', collapsed && 'lg:justify-center lg:px-0')}>
         <BrandBlock caption="Team workspace" collapsed={collapsed} />
       </div>
       <nav aria-label="Portal" className="flex-1 overflow-y-auto p-3">
@@ -250,11 +251,12 @@ export function Topbar({ onToggleSidebar, onNewDeal }: { onToggleSidebar: () => 
   const s = useStore()
   const sub = s.view === 'partners' && s.partnerId ? s.partners.find((p) => p.id === s.partnerId)?.name : s.view === 'clients' && s.clientId ? s.clients.find((c) => c.id === s.clientId)?.name : null
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-xl lg:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-xl lg:px-8">
       <Btn variant="ghost" size="icon" onClick={onToggleSidebar} aria-label="Toggle sidebar"><PanelLeft /></Btn>
       <div className="hidden h-5 w-px bg-border sm:block" />
       <p className="hidden min-w-0 truncate text-sm sm:block"><span className="text-muted-foreground">1Oak / </span><span className={cn(sub ? 'text-muted-foreground' : 'font-medium')}>{TITLES[s.view]}</span>{sub && <span className="font-medium"> / {sub}</span>}</p>
       <div className="ml-auto flex flex-1 items-center justify-end gap-2.5">
+        <CityClock className="mr-1 hidden xl:flex" />
         <SearchBox />
         <Badge tone="gold" className="hidden xl:inline-flex">Demo data</Badge>
         <ThemeToggle className="rounded-md" />
@@ -295,7 +297,7 @@ export function NewDealModal({ onClose, seed, onCreated }: { onClose: () => void
   )
   return (
     <Modal title="New deal" onClose={onClose} wide>
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
+      <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2" noValidate>
         {inp('borrower', 'Borrower / sponsor', 'e.g. Copperline Apartments LLC', seed?.borrower)}
         {inp('contact', 'Contact name', '', seed?.contact_name)}
         {inp('email', 'Contact email', '', seed?.contact_email)}

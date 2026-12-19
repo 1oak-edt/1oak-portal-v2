@@ -82,8 +82,8 @@ export function MemoSnapshot({ memo, onOpen }: { memo: DealMemo; onOpen: () => v
 export function Section({ icon: Icon, title, desc, children, className }: { icon: typeof Gauge; title: string; desc?: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn('rounded-xl border bg-card', className)}>
-      <header className="flex items-start gap-2.5 border-b px-5 py-3.5"><Icon className="mt-0.5 size-4 shrink-0 text-primary" /><div><h3 className="text-sm font-semibold">{title}</h3>{desc && <p className="text-xs text-muted-foreground">{desc}</p>}</div></header>
-      <div className="p-5">{children}</div>
+      <header className="flex items-start gap-2.5 border-b px-6 py-3.5"><Icon className="mt-0.5 size-4 shrink-0 text-primary" /><div><h3 className="text-sm font-semibold">{title}</h3>{desc && <p className="text-xs text-muted-foreground">{desc}</p>}</div></header>
+      <div className="p-6">{children}</div>
     </section>
   )
 }
@@ -111,9 +111,9 @@ export function MemoBody({ deal, partner, internal }: { deal: Deal; partner?: Pa
   const equity = m.equity ?? 0
   const stack = equity + deal.loan_amount
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       {/* header band */}
-      <div className="relative overflow-hidden rounded-xl bg-[#232c17] p-5 text-[#fafaf8]">
+      <div className="relative overflow-hidden rounded-xl bg-[#232c17] p-6 text-[#fafaf8]">
         <div aria-hidden className="absolute -right-16 -top-20 size-64 rounded-full bg-[#c9a55a]/25 blur-3xl" />
         <div className="relative flex flex-wrap items-center gap-5">
           <GradeRing memo={m} size={76} onDark />
@@ -127,8 +127,8 @@ export function MemoBody({ deal, partner, internal }: { deal: Deal; partner?: Pa
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
-        <div className="grid content-start gap-4">
+      <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+        <div className="grid content-start gap-5">
         <Section icon={Building2} title="Synopsis" desc="The deal in brief, from 1Oak's underwriting">
           <div className="grid gap-3 text-sm leading-relaxed">{m.synopsis.map((p, i) => <p key={i}>{p}</p>)}</div>
           {deal.highlights.length > 0 && <ul className="mt-4 grid gap-1.5 border-t pt-3">{deal.highlights.map((h) => <li key={h} className="flex items-start gap-2 text-sm"><Check className="mt-0.5 size-4 shrink-0 text-emerald-oak" />{h}</li>)}</ul>}
@@ -166,7 +166,7 @@ export function MemoBody({ deal, partner, internal }: { deal: Deal; partner?: Pa
       </div>
 
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Section icon={Landmark} title={internal ? 'Capital position' : 'Where your capital sits'} desc="First lien: every dollar of sponsor equity is lost before ours">
           <div className="flex h-36 gap-3">
             <div className="flex w-24 flex-col overflow-hidden rounded-lg border text-[11px] font-medium">
@@ -199,7 +199,7 @@ export function MemoBody({ deal, partner, internal }: { deal: Deal; partner?: Pa
         </Section>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Section icon={ShieldCheck} title="Why we like it">
           <ul className="grid gap-2">{m.strengths.map((t) => <li key={t} className="flex items-start gap-2 text-sm"><Check className="mt-0.5 size-4 shrink-0 text-emerald-oak" />{t}</li>)}{m.strengths.length === 0 && <li className="text-sm text-muted-foreground">Still building the file.</li>}</ul>
         </Section>
@@ -212,7 +212,7 @@ export function MemoBody({ deal, partner, internal }: { deal: Deal; partner?: Pa
       </div>
 
       <Section icon={Handshake} title={partner ? 'Your participation' : 'Participation terms'} desc="Pari passu first-lien participation, serviced by 1Oak">
-        <div className="grid gap-4 md:grid-cols-[1fr_1fr_1.2fr]">
+        <div className="grid gap-5 md:grid-cols-[1fr_1fr_1.2fr]">
           <ul className="grid content-start gap-2 text-sm">
             <li className="flex justify-between"><span className="text-muted-foreground">Note rate</span><span className="tabular-nums">{deal.rate}% · {deal.points} pts</span></li>
             <li className="flex justify-between"><span className="text-muted-foreground">Term</span><span className="tabular-nums">{deal.term_months} months, interest only</span></li>
@@ -250,7 +250,7 @@ export function MemoModal({ deal, partner, onClose, onIndicate, preview }: { dea
     <Modal xl title={preview ? 'Partner deal memo (preview)' : 'Deal memo'} onClose={onClose}>
       {preview && <p className="mb-4 flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-sm"><Info className="size-4 shrink-0 text-primary" />This is what partners see in their opportunity stream. It reads from this deal's Valuation & Underwriting tab, so changes there flow through.</p>}
       <MemoBody deal={deal} partner={partner} />
-      {onIndicate && <div className="sticky bottom-0 -mx-5 -mb-5 mt-4 flex items-center justify-end gap-2 border-t bg-popover/95 px-5 py-3 backdrop-blur"><Btn onClick={onClose}>Close</Btn><Btn variant="primary" onClick={() => { onClose(); onIndicate() }}><Handshake />Indicate interest</Btn></div>}
+      {onIndicate && <div className="sticky bottom-0 -mx-6 -mb-6 mt-4 flex items-center justify-end gap-2 border-t bg-popover/95 px-6 py-3 backdrop-blur"><Btn onClick={onClose}>Close</Btn><Btn variant="primary" onClick={() => { onClose(); onIndicate() }}><Handshake />Indicate interest</Btn></div>}
     </Modal>
   )
 }

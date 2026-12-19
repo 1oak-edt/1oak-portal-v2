@@ -39,6 +39,19 @@ Updated December 13, 2026. A working demo of the next version of the 1Oak Tracke
 - **Internal Deal Memo tab** on every deal: the partner deal memo exactly as partners see it, then the full underwriting: borrower and request, sources and uses, rent roll, operating statement, valuation and cap-rate sensitivity, loan sizing and returns, comps by type with every comp listed, LOI terms, file history, and the underwriting notes and comments. **Print / save PDF** prints the memo on its own.
 - **Memo fixes:** a building with commercial space counts only its apartments as units, and is priced per SF rather than per unit.
 
+## Spacing and finishing touches (Dec 19)
+- **More room:** a slightly smaller type base (15px), with the same pixel spacing, more padding inside cards (24px), wider gaps between them (20px), and more page margin and header height.
+- **From the 21st.dev blueprint template:** a drafting-grid backdrop on the sign-in panel and the Overview greeting, where the cell under the pointer lights up. Also live Denver and New York times in the top bar, cards that ease into place as a page opens or scrolls, a gold sweep across table rows on hover, and a selection frame on metric tiles. All of it honors reduced-motion settings.
+
+## Underwriting layout (Dec 19)
+- **Live portal fonts:** Barlow for text and figures, Barlow Condensed for titles and headline KPIs, as on portal.1oaklending.com. To return to Satoshi, remove `class="fonts-live"` from the `<html>` tag in `index.html`.
+- **Pricing map:** under the sale comps, a scatter of every sale comp's $/SF against its cap rate, coloured by asset type, with the subject (purchase $/SF at our underwritten cap) and the comp average marked. Hover a dot for its address, price and cap. The rent comp chart lists up to 20 comps beside it, so both columns run level.
+- **Asset Type & Mix, compact:** the same width and type size as the comp tables, so the whole mix fits on screen. Lease dates sit behind a calendar button on each row; the unit or tenant note stays in view.
+- **Deal Memo tab** now sits right after Valuation & Underwriting.
+- **Comps by type, in their columns:** the sale-by-type table sits under the pricing map and the rent-by-type table under the rent comps, so each side reads top to bottom on its own.
+- **Welcome name:** on every view's home page (team, partner, client, affiliate) the signed-in person's full name is set in the 1Oak wordmark serif, italic and deep gold, at the heading's size. It resolves like a quote board, each letter rolling through figures before locking in, and a hairline gold scan then sweeps beneath it and fades.
+- **Vacant spaces:** type **V** in a row's current rent to mark it vacant. It collects no in-place rent (the P&L and value update), keeps its pro forma rent, and shows as Vacant in the memo and the PDF.
+
 ## Still to do
-- **Hosting:** live on GitHub Pages (public). Before the Palmara deal is pushed there, decide whether real deal data should be public.
+- **Hosting:** live on GitHub Pages (public). The Palmara deal is real data and is public there now; it can be swapped for an example deal or the repo made private before wider sharing.
 - **File storage:** uploads in the demo (Data Room and affiliate packages) are listed by name but not stored. A hosted version needs real, secure file storage.

@@ -190,7 +190,7 @@ export async function buildUnderwritingPdf({ lead, uw, calc, preparedBy }: Under
       m.units.toLocaleString(),
       rowTotalSf(m) > 0 ? rowTotalSf(m).toLocaleString() : "—",
       calc.subjectSf > 0 ? pct(rowTotalSf(m) / calc.subjectSf, 1) : "—",
-      m.currentRent ? money(m.currentRent) : "—",
+      m.vacant ? "Vacant" : m.currentRent ? money(m.currentRent) : "—",
       m.proformaRent ? money(m.proformaRent) : "—",
       rowMonthlyRent(m, "current") > 0 ? money(rowMonthlyRent(m, "current")) : "—",
       rowMonthlyRent(m, "proforma") > 0 ? money(rowMonthlyRent(m, "proforma")) : "—",

@@ -127,7 +127,7 @@ export function ScriptEditor({ start, id, onClose }: { start: Pick<Script, 'chan
   }
   return (
     <Modal title={id ? `Edit ${noun}` : `New ${noun}`} onClose={onClose} wide>
-      <form onSubmit={(e) => void submit(e)} noValidate className="grid gap-4 sm:grid-cols-3">
+      <form onSubmit={(e) => void submit(e)} noValidate className="grid gap-5 sm:grid-cols-3">
         <div className="sm:col-span-3"><label htmlFor="sc-title" className={labelCls}>{phrase ? 'The phrase' : 'Title'}</label><input id="sc-title" name="title" defaultValue={start.title} autoFocus placeholder={phrase ? 'e.g. High speed, low drag' : ''} className={inputCls} /></div>
         <div className={cn(phrase && 'sm:col-span-3')}><label htmlFor="sc-channel" className={labelCls}>Section</label><select id="sc-channel" value={channel} onChange={(e) => setChannel(e.target.value as ScriptChannel)} className={inputCls}>{SCRIPT_CHANNELS.map((c) => <option key={c}>{c}</option>)}</select></div>
         {!phrase && <div><label htmlFor="sc-tone" className={labelCls}>Tone</label><select id="sc-tone" name="tone" defaultValue={start.tone === 'Reference' && start.channel === PHRASES ? 'Professional' : start.tone} className={inputCls}>{[...SCRIPT_TONES, 'Reference'].map((t) => <option key={t}>{t}</option>)}</select></div>}

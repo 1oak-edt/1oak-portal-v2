@@ -5,6 +5,7 @@ import { rentMonthly } from "../../utils/underwriting";
 import { compLink, newSubmarket, type SubmarketStat, type Underwriting, type UwResult } from "../../utils/underwriting";
 import { money } from "../../utils/underwritingFormat";
 import { Card, NumField, SmallButton, TextField } from "./fields";
+import { CompScatter } from "./CompScatter";
 import { buildPropertyChoices, PropertyLink } from "./PropertyLink";
 
 interface Props {
@@ -74,9 +75,9 @@ interface RefLine {
 
 // One bar per comp on a soft track with rounded ends, the subject and the average as thin dashed rules running down the chart,
 // named once in a legend above rather than printed over the bars. Hovering a row shows its figures against the average.
-function Bars({ rows, refs, color, fmt, empty }: { rows: BarRow[]; refs: RefLine[]; color: string; fmt: (n: number) => string; empty: string }) {
+function Bars({ rows, refs, color, fmt, empty, limit = 10 }: { rows: BarRow[]; refs: RefLine[]; color: string; fmt: (n: number) => string; empty: string; limit?: number }) {
   if (rows.length === 0) return <div className="rounded-lg border border-dashed border-oak-line px-3 py-8 text-center text-[12px] text-oak-sagelight">{empty}</div>;
-  const shown = [...rows].sort((a, b) => b.value - a.value).slice(0, 10);
+  const shown = [...rows].sort((a, b) => b.value - a.value).slice(0, limit);
   const hidden = rows.length - shown.length;
   const max = Math.max(...shown.map((r) => r.value), ...refs.map((r) => r.value), 1) * 1.04;
   const pct = (v: number) => `${(v / max) * 100}%`;
@@ -196,6 +197,12 @@ export function CompsDashboard({ uw, calc, lead, addresses, update }: Props) {
     ...(subject.proformaPsf != null ? [{ label: "Pro forma", value: subject.proformaPsf, color: "#7A5C24" }] : []),
   ];
 
+  // Pricing map subject: our underwritten cap against the purchase $/SF, or the concluded value $/SF when there is no price.
+  const buyPsf = (lead.purchase_price ?? 0) > 0 && calc.subjectSf > 0 ? (lead.purchase_price as number) / calc.subjectSf : null;
+  const mapPsf = view === "all" ? (buyPsf ?? (calc.valuePsf > 0 ? calc.valuePsf : null)) : null;
+  const mapCount = sales.filter((c) => usableSale(c) && c.capRate > 0).length;
+  const showMap = mapCount >= 2;
+
   // The headline moves: purchase price against the sale comps, and the rent being underwritten against the rent comps.
   const saleDelta = diffPct(purchasePsf, ss.psfAvg);
   const rentDelta = diffPct(subject.proformaPsf ?? subject.currentPsf, rs.psfAvg);
@@ -260,6 +267,16 @@ export function CompsDashboard({ uw, calc, lead, addresses, update }: Props) {
             <Tile label="Avg days on market" value={ss.domAvg != null ? ss.domAvg.toFixed(0) : "—"} sub={ss.yearAvg != null ? `avg year built ${ss.yearAvg.toFixed(0)}` : undefined} />
           </div>
           <Bars rows={salePoints} refs={saleRefs} color={SALE_COLOR} fmt={(n) => money(n, 0)} empty="Add sale comps with a price and SF to see them here." />
+          {showMap && (
+            <div className="mt-5 border-t border-oak-line/70 pt-4">
+              <div className="mb-1 flex items-baseline justify-between gap-2">
+                <h4 className="text-[14px] font-semibold text-oak-ink">Pricing map</h4>
+                <span className="text-[11px] text-oak-sagelight">$/SF against cap rate, each sale comp</span>
+              </div>
+              <CompScatter comps={sales} allComps={allSales} subjectCap={uw.capRateCurrent > 0 ? uw.capRateCurrent : null} subjectPsf={mapPsf} subjectLabel={buyPsf != null ? "Subject: purchase $/SF at our cap" : "Subject: concluded value $/SF at our cap"} avgPsf={ss.psfAvg} />
+            </div>
+          )}
+          <ByType side="sale" saleSegs={saleSegs} rentSegs={rentSegs} sales={allSales} rents={allRents} uw={uw} scope={scope} saleKey={saleSeg?.key ?? "all"} rentKey={rentSeg?.key ?? "all"} pickSale={setSaleKey} pickRent={setRentKey} />
         </section>
 
         <section aria-label="Rent comps">
@@ -288,22 +305,10 @@ export function CompsDashboard({ uw, calc, lead, addresses, update }: Props) {
             )}
             <Tile label="Comps vs in-place" value={rs.psfAvg != null && subject.currentPsf != null ? signed((diffPct(rs.psfAvg, subject.currentPsf) as number) * 100) : "—"} sub="avg rent comp vs subject" />
           </div>
-          <Bars rows={rentPoints} refs={rentRefs} color={RENT_COLOR} fmt={(n) => money(n, 2)} empty="Add rent comps with a rent $/SF to see them here." />
+          <Bars rows={rentPoints} refs={rentRefs} color={RENT_COLOR} fmt={(n) => money(n, 2)} empty="Add rent comps with a rent $/SF to see them here." limit={showMap ? 14 : 10} />
+          <ByType side="rent" saleSegs={saleSegs} rentSegs={rentSegs} sales={allSales} rents={allRents} uw={uw} scope={scope} saleKey={saleSeg?.key ?? "all"} rentKey={rentSeg?.key ?? "all"} pickSale={setSaleKey} pickRent={setRentKey} />
         </section>
       </div>
-
-      <ByType
-        saleSegs={saleSegs}
-        rentSegs={rentSegs}
-        sales={allSales}
-        rents={allRents}
-        uw={uw}
-        scope={scope}
-        saleKey={saleSeg?.key ?? "all"}
-        rentKey={rentSeg?.key ?? "all"}
-        pickSale={setSaleKey}
-        pickRent={setRentKey}
-      />
 
       {compare.length > 0 && (
         <div className="mt-5 overflow-x-auto">
@@ -476,7 +481,8 @@ function SubmarketCard({ s, uw, valid, multi, choices, set, remove }: CardProps)
 
 
 // Every comp type side by side: what each type's comps say, and (for rent) the subject's own rows of that type against them.
-function ByType({ saleSegs, rentSegs, sales, rents, uw, scope, saleKey, rentKey, pickSale, pickRent }: {
+function ByType({ side, saleSegs, rentSegs, sales, rents, uw, scope, saleKey, rentKey, pickSale, pickRent }: {
+  side: "sale" | "rent";
   saleSegs: CompSegment[];
   rentSegs: CompSegment[];
   sales: import("../../utils/underwriting").SaleComp[];
@@ -488,14 +494,14 @@ function ByType({ saleSegs, rentSegs, sales, rents, uw, scope, saleKey, rentKey,
   pickSale: (k: string) => void;
   pickRent: (k: string) => void;
 }) {
-  if (saleSegs.length < 2 && rentSegs.length < 2) return null;
+  if ((side === "sale" ? saleSegs : rentSegs).length < 2) return null;
   const allSale = saleStats(sales);
   const allRent = rentStats(rents);
   const th = "px-2 py-1 text-right font-semibold";
   const row = (active: boolean) => `cursor-pointer border-b border-oak-line/60 hover:bg-foreground/[0.03] ${active ? "bg-oak-gold/10" : ""}`;
   return (
-    <div className="mt-5 grid gap-5 xl:grid-cols-2">
-      {saleSegs.length > 1 && (
+    <div className="mt-5 border-t border-oak-line/70 pt-4">
+      {side === "sale" && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[440px] text-[12px]">
             <caption className="mb-1 text-left text-[13px] font-semibold text-oak-ink">Sale comps by type</caption>
@@ -528,7 +534,7 @@ function ByType({ saleSegs, rentSegs, sales, rents, uw, scope, saleKey, rentKey,
           </table>
         </div>
       )}
-      {rentSegs.length > 1 && (
+      {side === "rent" && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-[12px]">
             <caption className="mb-1 text-left text-[13px] font-semibold text-oak-ink">Rent comps by type</caption>
@@ -572,7 +578,7 @@ function ByType({ saleSegs, rentSegs, sales, rents, uw, scope, saleKey, rentKey,
                 <td className="px-2 py-1.5 text-right tabular-nums">{allRent.n}</td>
                 <td className="px-2 py-1.5 text-right tabular-nums">{allRent.psfAvg != null ? money(allRent.psfAvg, 2) : "—"}</td>
                 <td className="px-2 py-1.5 text-right tabular-nums">{allRent.moAvg != null ? money(allRent.moAvg, 0) : "—"}</td>
-                <td colSpan={3} className="py-1.5 pl-2 text-right">Click a row to filter the charts above</td>
+                <td colSpan={3} className="py-1.5 pl-2 text-right">Click a row to filter this column</td>
               </tr>
             </tbody>
           </table>

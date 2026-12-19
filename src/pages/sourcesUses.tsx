@@ -62,7 +62,7 @@ export function SourcesUsesEditor({ rows, onChange, readOnly, lockLoan, value }:
   const equity = rows.filter((r) => r.side === 'source' && /equity/i.test(r.label)).reduce((a, r) => a + r.amount, 0)
   return (
     <div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Side side="source" rows={rows.filter((r) => r.side === 'source')} all={rows} onChange={onChange} readOnly={readOnly} lockLoan={lockLoan} />
         <Side side="use" rows={rows.filter((r) => r.side === 'use')} all={rows} onChange={onChange} readOnly={readOnly} />
       </div>
@@ -84,7 +84,7 @@ export function SourcesUsesCard({ rows, loanAmount, value, onSave, from }: { row
   return (
     <Card>
       <CardHead title="Sources & uses" desc={from ? `Carried over from ${from}` : 'The full capital stack for this deal'} action={edit ? <span className="flex gap-2"><Btn size="sm" onClick={() => setEdit(false)}>Cancel</Btn><Btn size="sm" variant="primary" onClick={() => { onSave(draft); setEdit(false) }}>Save</Btn></span> : <Btn size="sm" onClick={start}>{rows?.length ? 'Edit' : 'Add sources & uses'}</Btn>} />
-      <div className="p-5">
+      <div className="p-6">
         {edit ? <SourcesUsesEditor rows={draft} onChange={setDraft} value={value} /> : rows?.length ? <SourcesUsesEditor rows={rows} readOnly value={value} /> : <p className="text-sm text-muted-foreground">No sources & uses yet. Deals submitted through an affiliate portal arrive with theirs.</p>}
       </div>
     </Card>

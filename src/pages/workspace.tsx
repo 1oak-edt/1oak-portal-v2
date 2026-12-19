@@ -43,7 +43,7 @@ function NewNoteModal({ onClose }: { onClose: () => void }) {
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   return (
     <Modal title="New note" onClose={onClose} wide>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         {(['property', 'seller', 'city', 'state', 'upb', 'bid', 'value'] as const).map((k) => <div key={k}><label className={labelCls}>{{ property: 'Property', seller: 'Seller', city: 'City', state: 'State', upb: 'Unpaid principal balance', bid: 'Our bid', value: 'Collateral value' }[k]}</label><input value={f[k]} onChange={set(k)} className={inputCls} /></div>)}
         <div><label className={labelCls}>Loan status</label><select value={f.loan_status} onChange={set('loan_status')} className={inputCls}>{NPL_LOAN_STATUSES.map((x) => <option key={x}>{x}</option>)}</select></div>
         <div><label className={labelCls}>Lien</label><select value={f.lien} onChange={set('lien')} className={inputCls}>{NPL_LIENS.map((x) => <option key={x}>{x}</option>)}</select></div>
@@ -65,7 +65,7 @@ export function NplPage() {
         {[['Notes in pipeline', String(s.npl.filter((n) => n.stage !== 'Closed').length), 'Intake to escrow'], ['UPB under review', fmtUsd(s.npl.filter((n) => n.stage !== 'Closed').reduce((a, n) => a + n.upb, 0)), 'Unpaid principal'], ['Bids out', fmtUsd(s.npl.reduce((a, n) => a + (n.bid ?? 0), 0)), `${s.npl.filter((n) => n.bid).length} notes priced`], ['Tracked deals', String(tracked.length), 'Watching for eligibility']].map(([l, v, sub]) => <Card key={l} className="px-4 py-3.5"><p className="text-xs text-muted-foreground">{l}</p><p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{v}</p><p className="mt-0.5 text-xs text-muted-foreground">{sub}</p></Card>)}
       </div>
       <DndContext sensors={sensors} onDragEnd={onEnd}>
-        <div className="-mx-4 mt-5 overflow-x-auto px-4 pb-4 lg:-mx-6 lg:px-6">
+        <div className="-mx-4 mt-5 overflow-x-auto px-4 pb-4 lg:-mx-8 lg:px-8 2xl:-mx-10 2xl:px-10">
           <div className="flex min-w-[1240px] gap-3">
             <div className="flex min-w-[236px] flex-1 basis-0 flex-col">
               <div className="mb-2 flex items-center gap-2 px-1"><span className="size-2 rounded-full bg-violet-500" /><h3 className="text-[13px] font-semibold">Tracked</h3><span className="text-xs text-muted-foreground">{tracked.length}</span></div>
@@ -111,7 +111,7 @@ export function InboxPage() {
             const heat = due ? heatOf(due.date) : null
             return (
               <Card key={i.id} className={cn('p-4', i.status === 'New' && 'border-primary/40', heat && HEAT_STYLE[heat].card)}>
-                <div className="flex flex-wrap items-start gap-4">
+                <div className="flex flex-wrap items-start gap-5">
                   <Avatar name={i.name} className="size-10 text-xs" />
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 font-medium">{i.name}{i.company && <span className="text-sm font-normal text-muted-foreground">· {i.company}</span>}<Badge tone={tone(i.status)}>{i.status}</Badge><Badge tone="muted">{aff ? `${i.source}: ${aff.company}` : i.source}</Badge></p>
@@ -143,7 +143,7 @@ export function InboxPage() {
       {reviewing && revSub && (
         <Modal xl title={`Deal package ${revSub.ref}`} onClose={() => setReviewing(null)}>
           <PackageView sub={revSub} mode="team" />
-          {reviewing.status !== 'Converted' && <div className="sticky bottom-0 -mx-5 -mb-5 mt-4 flex items-center justify-end gap-2 border-t bg-popover/95 px-5 py-3 backdrop-blur"><p className="mr-auto text-xs text-muted-foreground">Converting opens an Intake deal with this package's files in its Data Room and its sources & uses on the record.</p><Btn onClick={() => setReviewing(null)}>Close</Btn><Btn variant="primary" onClick={() => { setConverting(reviewing); setReviewing(null) }}>Convert to deal</Btn></div>}
+          {reviewing.status !== 'Converted' && <div className="sticky bottom-0 -mx-6 -mb-6 mt-4 flex items-center justify-end gap-2 border-t bg-popover/95 px-6 py-3 backdrop-blur"><p className="mr-auto text-xs text-muted-foreground">Converting opens an Intake deal with this package's files in its Data Room and its sources & uses on the record.</p><Btn onClick={() => setReviewing(null)}>Close</Btn><Btn variant="primary" onClick={() => { setConverting(reviewing); setReviewing(null) }}>Convert to deal</Btn></div>}
         </Modal>
       )}
       {converting && <NewDealModal seed={{ ...(convSub ? { property: convSub.property.address, purchase_price: convSub.request.purchase_price || null, value: convSub.request.as_is_value || convSub.request.purchase_price } : {}), borrower: converting.company || converting.name, contact_name: converting.name, contact_email: converting.email, contact_phone: converting.phone, city: converting.city, state: converting.state, asset_class: converting.asset_class, loan_type: converting.loan_type, loan_amount: converting.loan_amount, affiliate_id: converting.affiliate_id, source: converting.source === 'Affiliate' ? 'Affiliate' : converting.source, summary: convSub ? convSub.narrative : converting.message, ...(convSub ? {} : { property: '' }) }} onCreated={(d) => { s.relinkLeadEvents(converting.id, d.id); s.carryPackage(converting.id, d) }} onClose={() => { s.updateInbox(converting.id, { status: 'Converted' }); setConverting(null) }} />}
@@ -193,7 +193,7 @@ export function LostPage() {
   const rows = useMemo(() => s.deals.filter((d) => d.stage === 'Disqualified' || d.stage === 'Lost').sort((a, b) => b.stage_changed_at.localeCompare(a.stage_changed_at)), [s.deals])
   const Row = ({ d }: { d: Deal }) => (
     <tr className="hover:bg-accent/50">
-      <td className="px-5 py-3"><button onClick={() => s.openDeal(d.id)} className="font-medium hover:text-primary">{d.property}</button><span className="block text-xs text-muted-foreground">{d.borrower} · {d.city}, {d.state}</span></td>
+      <td className="px-6 py-3"><button onClick={() => s.openDeal(d.id)} className="font-medium hover:text-primary">{d.property}</button><span className="block text-xs text-muted-foreground">{d.borrower} · {d.city}, {d.state}</span></td>
       <td className="px-3 py-3 tabular-nums">{fmtUsd(d.loan_amount)}</td>
       <td className="px-3 py-3"><Badge tone={d.stage === 'Lost' ? 'red' : 'gold'}>{d.stage}</Badge></td>
       <td className="max-w-72 px-3 py-3 text-muted-foreground">{d.lost_reason}</td>
@@ -204,8 +204,8 @@ export function LostPage() {
   return (
     <div>
       <PageHead title="Disqualified & lost" desc="Deals that left the pipeline, with the reason. Reactivate one to send it back to its last stage." />
-      {rows.length ? <Card className="overflow-x-auto"><table className="w-full min-w-[820px] text-sm"><thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-5 py-2.5 font-medium">Deal</th><th className="px-3 py-2.5 font-medium">Loan</th><th className="px-3 py-2.5 font-medium">Outcome</th><th className="px-3 py-2.5 font-medium">Reason</th><th className="px-3 py-2.5 font-medium">When</th><th /></tr></thead><tbody className="divide-y">{rows.map((d) => <Row key={d.id} d={d} />)}</tbody></table></Card> : <Empty>Nothing disqualified or lost.</Empty>}
-      <Card className="mt-4"><CardHead title="Why deals leave" desc="Reasons recorded so far" /><div className="flex flex-wrap gap-2 p-5">{[...new Set(rows.map((d) => d.lost_reason).filter(Boolean))].map((r) => <Badge key={r} tone="outline">{r}</Badge>)}</div></Card>
+      {rows.length ? <Card className="overflow-x-auto"><table className="w-full min-w-[820px] text-sm"><thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-6 py-2.5 font-medium">Deal</th><th className="px-3 py-2.5 font-medium">Loan</th><th className="px-3 py-2.5 font-medium">Outcome</th><th className="px-3 py-2.5 font-medium">Reason</th><th className="px-3 py-2.5 font-medium">When</th><th /></tr></thead><tbody className="divide-y">{rows.map((d) => <Row key={d.id} d={d} />)}</tbody></table></Card> : <Empty>Nothing disqualified or lost.</Empty>}
+      <Card className="mt-4"><CardHead title="Why deals leave" desc="Reasons recorded so far" /><div className="flex flex-wrap gap-2 p-6">{[...new Set(rows.map((d) => d.lost_reason).filter(Boolean))].map((r) => <Badge key={r} tone="outline">{r}</Badge>)}</div></Card>
     </div>
   )
 }

@@ -9,7 +9,6 @@
   font-style: normal;
   font-display: swap;
 }
-
 :root, .theme-light {
   --background: #fafaf8;
   --foreground: #1c2211;
@@ -121,9 +120,13 @@
   --font-sans: 'Satoshi', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Spacing stays 4px a step while the type below is set a touch smaller, which is what opens the pages up. */
+  --spacing: 0.2667rem;
 }
 
 @layer base {
+  /* 15px type base (was 16px): text reads a little smaller and calmer; spacing is unchanged in pixels (see --spacing). */
+  html { font-size: 15px; }
   * { border-color: var(--border); }
   body {
     background: var(--background);
@@ -141,4 +144,69 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* ---------------------------------------------------------------- live portal type pack (portal.1oaklending.com)
+   Switched on by class="fonts-live" on <html> in index.html; delete that class to go back to Satoshi.
+   As on the live portal: Barlow for all text and figures, Barlow Condensed semibold for page, card and dialog titles and
+   for the headline KPI figures. Mono eyebrows and the serif accent are left as they are. */
+html.fonts-live body,
+html.fonts-live .font-sans { font-family: 'Barlow', system-ui, sans-serif; }
+html.fonts-live :is(h1, h2, h3, .kpi-value, .font-condensed) {
+  font-family: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  letter-spacing: 0.005em;
+}
+html.fonts-live .kpi-value { font-size: 1.9rem; line-height: 1.05; }
+html.fonts-live h3 { font-size: 1.1rem; }
+
+/* Welcome name (fx.tsx TickerName): wordmark serif, italic, deep gold, at the heading's size; resolves like a quote
+   board, then a hairline gold scan sweeps beneath it and fades. */
+.ticker-name { position: relative; display: inline-block; font-family: var(--font-serif) !important; font-style: italic; font-weight: 400; font-size: 1.06em; letter-spacing: 0; color: var(--primary-ink); white-space: nowrap; }
+.ticker-hold { visibility: hidden; }
+.ticker-face { position: absolute; inset: 0; font-variant-numeric: tabular-nums; }
+.ticker-run .ticker-face { text-shadow: 0 0 10px color-mix(in oklab, var(--primary) 45%, transparent); }
+.ticker-name::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0.02em; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--primary-ink) 30%, var(--primary) 70%, transparent);
+  transform: scaleX(0); transform-origin: 0 50%; opacity: 0;
+}
+.ticker-sweep::after { animation: ticker-scan 1.2s cubic-bezier(.2,.7,.2,1) forwards; }
+@keyframes ticker-scan { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
+/* Chart series slots (dataviz validator: all three pairs pass CVD and normal-vision checks, light on #fff, dark on #191f10).
+   Used by the comps pricing map; "other" is the neutral for any type past the third. */
+:root, .theme-light { --viz-1: #b07f22; --viz-2: #2f6fc0; --viz-3: #a8437f; --viz-other: #8a9280; }
+.dark { --viz-1: #bf8d2c; --viz-2: #4a86d6; --viz-3: #cc5c9b; --viz-other: #7d8572; }
+
+/* ---------------------------------------------------------------- touches from the blueprint template (see fx.tsx) */
+.blueprint {
+  --bp-line: color-mix(in oklab, currentColor 9%, transparent);
+  background-image: linear-gradient(var(--bp-line) 1px, transparent 1px), linear-gradient(90deg, var(--bp-line) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  background-position: -1px -1px;
+}
+.blueprint-fade { -webkit-mask-image: radial-gradient(120% 90% at 85% 0%, #000 30%, transparent 75%); mask-image: radial-gradient(120% 90% at 85% 0%, #000 30%, transparent 75%); }
+.blueprint-cell {
+  position: absolute; left: 0; top: 0; opacity: 0;
+  background: color-mix(in oklab, var(--primary) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 55%, transparent);
+  transition: opacity .2s, transform .12s linear;
+}
+
+/* Cards rise into place, staggered (useReveal) */
+[data-rv] { opacity: 0; transform: translateY(14px); transition: opacity .7s cubic-bezier(.2,.7,.2,1) calc(var(--i, 0) * 70ms), transform .7s cubic-bezier(.2,.7,.2,1) calc(var(--i, 0) * 70ms); }
+[data-rv][data-in] { opacity: 1; transform: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  /* Table rows: a soft gold sweep from the left on hover */
+  tbody tr {
+    background-image: linear-gradient(90deg, color-mix(in oklab, var(--primary) 16%, transparent), color-mix(in oklab, var(--primary) 3%, transparent));
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    transition: background-size .45s cubic-bezier(.2,.7,.2,1);
+  }
+  tbody tr:hover { background-size: 100% 100%; }
+  /* Metric tiles: the template's selection frame, an outline that steps out on hover */
+  .stat-frame { outline: 1px solid transparent; outline-offset: 4px; transition: outline-color .2s, outline-offset .2s; }
+  .stat-frame:hover { outline-color: color-mix(in oklab, var(--primary) 70%, transparent); outline-offset: 5px; }
 }

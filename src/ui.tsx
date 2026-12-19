@@ -3,13 +3,14 @@ import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 're
 import { TrendingDown, TrendingUp, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { initials } from './data/model'
+import { BlueprintGrid, TickerName } from './fx'
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return <div data-slot="card" className={cn('min-w-0 rounded-xl border bg-card text-card-foreground shadow-xs', className)}>{children}</div>
 }
 export function CardHead({ title, desc, action, className }: { title: ReactNode; desc?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex items-start justify-between gap-3 p-5 pb-0', className)}>
+    <div className={cn('flex items-start justify-between gap-3 p-6 pb-0', className)}>
       <div className="min-w-0">
         <h3 className="text-base font-semibold leading-tight tracking-tight">{title}</h3>
         {desc && <p className="mt-1 text-sm text-muted-foreground">{desc}</p>}
@@ -65,15 +66,15 @@ export function Avatar({ name, className }: { name: string; className?: string }
 export function StatCard({ label, value, trend, up = true, foot, sub }: { label: string; value: string; trend?: string; up?: boolean; foot: string; sub: string }) {
   const Icon = up ? TrendingUp : TrendingDown
   return (
-    <Card className="@container/card bg-gradient-to-t from-primary/[0.06] to-card">
-      <div className="flex items-start justify-between gap-2 p-5 pb-3">
+    <Card className="stat-frame @container/card bg-gradient-to-t from-primary/[0.06] to-card">
+      <div className="flex items-start justify-between gap-2 p-6 pb-3">
         <div>
           <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight @[220px]/card:text-3xl">{value}</p>
+          <p className="kpi-value mt-1.5 text-2xl font-semibold tabular-nums tracking-tight @[220px]/card:text-3xl">{value}</p>
         </div>
         {trend && <Badge tone="outline"><Icon />{trend}</Badge>}
       </div>
-      <div className="px-5 pb-5 text-sm">
+      <div className="px-6 pb-5 text-sm">
         <p className="flex items-center gap-1.5 font-medium">{foot}<Icon className="size-4 text-primary" /></p>
         <p className="text-muted-foreground">{sub}</p>
       </div>
@@ -112,24 +113,27 @@ export function Modal({ title, onClose, children, wide, xl }: { title: string; o
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center overscroll-contain bg-black/70 p-3 backdrop-blur-sm sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={cn('flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-xl border bg-popover shadow-2xl sm:max-h-[calc(100dvh-2rem)]', xl ? 'max-w-5xl' : wide ? 'max-w-2xl' : 'max-w-md')}>
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b px-6 py-4">
           <h2 className="min-w-0 truncate text-base font-semibold" title={title}>{title}</h2>
           <Btn variant="ghost" size="icon" onClick={onClose} aria-label="Close"><X /></Btn>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">{children}</div>
       </div>
     </div>
   )
 }
 
-export function PageHead({ title, desc, children }: { title: string; desc?: string; children?: ReactNode }) {
+// grid: the drafting-paper backdrop from the blueprint template, with the cell under the pointer lit (used on Overview)
+// name: the signed-in person's full name, shown after the title with the ticker effect (see TickerName)
+export function PageHead({ title, name, desc, children, grid }: { title: string; name?: string; desc?: string; children?: ReactNode; grid?: boolean }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+    <div className={cn('relative mb-7 flex flex-wrap items-end justify-between gap-3', grid && '-mx-4 -mt-8 px-4 pb-6 pt-10 lg:-mx-8 lg:px-8 2xl:-mx-10 2xl:px-10')}>
+      {grid && <BlueprintGrid cell={40} className="text-foreground" />}
+      <div className="relative">
+        <h1 className="text-2xl font-semibold tracking-tight">{title}{name && <> <TickerName name={name} /></>}</h1>
         {desc && <p className="mt-1 text-sm text-muted-foreground">{desc}</p>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {children && <div className="relative flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   )
 }

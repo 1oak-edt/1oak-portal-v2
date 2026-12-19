@@ -1,4 +1,4 @@
-import { StrictMode, useState } from 'react'
+import { StrictMode, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import 'leaflet/dist/leaflet.css'
 import './index.css'
@@ -15,6 +15,7 @@ import { OutsidePortal } from './portals/portal'
 import { AdminProvider } from './crm/store'
 import { ProspectsPage } from './crm/prospects'
 import { cn } from './lib/utils'
+import { useReveal } from './fx'
 
 const PAGES: Record<View, () => React.ReactNode> = {
   overview: OverviewPage,
@@ -35,6 +36,8 @@ function TeamApp() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [newDeal, setNewDeal] = useState(false)
   const Page = PAGES[s.view]
+  const mainRef = useRef<HTMLElement>(null)
+  useReveal(mainRef, `${s.view}:${s.partnerId ?? ''}:${s.clientId ?? ''}`)
   return (
     <AdminProvider>
       <div className="flex min-h-dvh bg-background">
@@ -42,7 +45,7 @@ function TeamApp() {
         {mobileOpen && <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={() => setMobileOpen(false)} />}
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar onToggleSidebar={() => (window.innerWidth < 1024 ? setMobileOpen((v) => !v) : setCollapsed((v) => !v))} onNewDeal={() => setNewDeal(true)} />
-          <main className={cn('mx-auto w-full flex-1 px-4 py-6 lg:px-6', s.view === 'overview' ? 'max-w-none' : 'max-w-[1500px]')}><Page /></main>
+          <main ref={mainRef} className={cn('mx-auto w-full flex-1 px-4 py-8 lg:px-8 2xl:px-10', s.view === 'overview' ? 'max-w-none' : 'max-w-[1500px]')}><Page /></main>
         </div>
         {s.open && <DealRecord />}
         {newDeal && <NewDealModal onClose={() => setNewDeal(false)} />}

@@ -24,15 +24,17 @@ export interface AssetMixRow {
   leaseStart: string;
   leaseEnd: string;
   description: string;
+  // A vacant space: it collects no rent in place (currentRent is 0) but keeps its pro forma rent for lease-up.
+  vacant?: boolean;
 }
 
 export const rowTotalSf = (m: AssetMixRow) => num(m.sf) * num(m.units);
 export const rowAnnualRent = (m: AssetMixRow, which: "current" | "proforma") =>
-  num(which === "current" ? m.currentRent : m.proformaRent) * num(m.units) * 12;
+  (which === "current" && m.vacant ? 0 : num(which === "current" ? m.currentRent : m.proformaRent)) * num(m.units) * 12;
 
 // Monthly collections for a row: rent per unit per month x units.
 export const rowMonthlyRent = (m: AssetMixRow, which: "current" | "proforma") =>
-  num(which === "current" ? m.currentRent : m.proformaRent) * num(m.units);
+  (which === "current" && m.vacant ? 0 : num(which === "current" ? m.currentRent : m.proformaRent)) * num(m.units);
 
 export function newMixRow(type: string, addressId: string | null = null): AssetMixRow {
   // addressId is only written for an additional address, so main-address rows keep the shape they always had.
@@ -453,7 +455,7 @@ export function calcSubtypeStats(uw: Underwriting, scope?: PropertyScope): Subty
       rentPsf: mean(comps.map((c) => c.rentPsf)),
       rentMo: mean(comps.map((c) => rentMonthly(c))),
       units,
-      inPlace: weighted((m) => m.currentRent),
+      inPlace: weighted((m) => (m.vacant ? 0 : m.currentRent)),
       proforma: weighted((m) => m.proformaRent),
     };
   });

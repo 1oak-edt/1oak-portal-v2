@@ -122,7 +122,7 @@ export function EventEditor() {
   const save = () => s.saveEvent({ ...(editing ? { id: d.id } : {}), kind, deliverable: kind === 'Deliverable' ? deliverable : null, title: finalTitle || kind, date, time: timed && time ? time : null, mins: timed && time ? Number(mins) || 30 : null, assignees: people, deal_id: dealId || null, inbox_id: d.inbox_id ?? null, prospect_id: d.prospect_id ?? null, partner_id: d.partner_id ?? null, client_id: d.client_id ?? null, note })
   return (
     <Modal title={editing ? 'Edit calendar item' : 'Add to the calendar'} onClose={s.closeEventEditor}>
-      <div className="grid gap-4">
+      <div className="grid gap-5">
         <div role="radiogroup" aria-label="Kind" className="flex flex-wrap gap-1.5">
           {EVENT_KINDS.map((k) => <button key={k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cn('flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors', kind === k ? 'border-primary bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground')}><span className={cn('size-2 rounded-full', KIND_STYLE[k].dot)} />{k}</button>)}
         </div>
@@ -256,7 +256,7 @@ export function CalendarPage() {
         })}
       </div>
 
-      <div className="grid gap-4 2xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-5 2xl:grid-cols-[1fr_340px]">
         <Card className="overflow-hidden">
           {mode === 'month' && (
             <div>
@@ -323,7 +323,7 @@ export function CalendarPage() {
           )}
         </Card>
 
-        <div className="grid content-start gap-4 lg:grid-cols-2 2xl:grid-cols-1">
+        <div className="grid content-start gap-5 lg:grid-cols-2 2xl:grid-cols-1">
           <Card>
             <CardHead title={fmtDay(selected, { weekday: 'long', month: 'long', day: 'numeric' })} desc={selected === todayIso ? 'Today' : daysUntil(selected) > 0 ? `In ${daysUntil(selected)} days` : `${-daysUntil(selected)} days ago`} action={<Btn size="sm" onClick={() => plan(selected)}><CalendarPlus />Add</Btn>} />
             <ul className="grid gap-1.5 p-4">
@@ -408,7 +408,7 @@ export function ScheduleCard({ refTo, label, quick, defaultPeople }: { refTo: Re
   return (
     <Card>
       <CardHead title={<span className="flex items-center gap-2"><CalendarDays className="size-4 text-primary" />Calendar</span>} desc={`Deadlines and follow-ups for ${label}`} />
-      <div className="grid gap-3 p-5 pt-4">
+      <div className="grid gap-3 p-6 pt-4">
         <div className="flex flex-wrap gap-1.5">
           {quick.map((q) => <button key={q.text} onClick={() => s.planEvent({ assignees: people, ...q.draft, ...refTo })} className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"><CalendarPlus className="size-3" />{q.text}</button>)}
         </div>

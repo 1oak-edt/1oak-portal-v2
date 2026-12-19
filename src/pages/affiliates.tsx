@@ -31,7 +31,7 @@ function AffiliateForm({ a, onClose }: { a?: Affiliate; onClose: () => void }) {
   const sel = (name: string, label: string, opts: readonly string[], def?: string) => <div><label htmlFor={`af-${name}`} className={labelCls}>{label}</label><select id={`af-${name}`} name={name} defaultValue={def} className={inputCls}>{opts.map((o) => <option key={o}>{o}</option>)}</select></div>
   return (
     <Modal title={a ? `Edit ${a.company}` : 'New affiliate'} onClose={onClose} wide>
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2">
         {sel('type', 'Type', AFFILIATE_TYPES, a?.type)}{inp('company', 'Company', a?.company)}
         {inp('contact', 'Contact', a?.contact)}{inp('title', 'Title', a?.title)}
         {inp('email', 'Email', a?.email)}{inp('phone', 'Phone', a?.phone)}
@@ -81,7 +81,7 @@ export function AffiliatesPage() {
   return (
     <div>
       <PageHead title="Affiliates" desc="CRE brokers, CLO brokers and lending institution contacts. Referrals land in the pipeline tagged to the affiliate."><Btn variant="primary" onClick={() => setAdding(true)}><Plus />New affiliate</Btn></PageHead>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {AFFILIATE_TYPES.map((t) => { const r = stats.filter((x) => x.a.type === t); return <StatCard key={t} label={`${t}s`} value={String(r.length)} foot={`${fmtUsd(r.reduce((a, x) => a + x.volume, 0))} referred`} sub={TYPE_META[t].blurb} /> })}
         <StatCard label="Funded from referrals" value={fmtUsd(stats.reduce((a, x) => a + x.funded, 0))} foot={`${stats.reduce((a, x) => a + x.live, 0)} live referred deals`} sub="Across every affiliate" />
       </div>

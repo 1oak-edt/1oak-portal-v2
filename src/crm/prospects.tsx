@@ -136,7 +136,7 @@ function ImportModal({ sheet, onClose }: { sheet: Sheet; onClose: () => void }) 
 function Banks({ list, onOpen }: { list: Prospect[]; onOpen: (id: string) => void }) {
   const bank = useBanking()
   return (
-    <div className="mb-5 grid gap-4 lg:grid-cols-2">
+    <div className="mb-5 grid gap-5 lg:grid-cols-2">
       {PROSPECT_FLAGS.map((f) => {
         const { label, Icon, tone } = FLAG_META[f]
         const rows = list.filter((p) => p.flag === f).sort((x, y) => (y.lastTouchAt ?? y.at).localeCompare(x.lastTouchAt ?? x.at))
@@ -286,7 +286,7 @@ function WeekDashboard({ prospects }: { prospects: Prospect[] }) {
   const stops = types.map(([, n], i) => { const s = acc; acc += (n / Math.max(1, reached)) * 100; return `${typeHue(i)} ${s}% ${acc}%` })
 
   return (
-    <div className="mb-5 grid gap-4 lg:grid-cols-3">
+    <div className="mb-5 grid gap-5 lg:grid-cols-3">
       <Card className="lg:col-span-2">
         <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
           <h3 className="text-sm font-semibold">Reachouts by associate</h3>
@@ -338,7 +338,7 @@ function WeekDashboard({ prospects }: { prospects: Prospect[] }) {
           <span className="ml-auto text-xs text-muted-foreground">{reached} prospect{reached === 1 ? '' : 's'} · {label.toLowerCase()}</span>
         </div>
         {types.length ? (
-          <div className="flex items-start gap-4 p-4">
+          <div className="flex items-start gap-5 p-4">
             <div className="relative size-24 shrink-0 rounded-full" style={{ background: `conic-gradient(${stops.join(', ')})` }} aria-hidden>
               <div className="absolute inset-3 flex flex-col items-center justify-center rounded-full bg-card"><span className="text-lg font-semibold tabular-nums leading-none">{reached}</span><span className="text-[10px] text-muted-foreground">reached</span></div>
             </div>
@@ -445,7 +445,7 @@ export function ProspectsPage() {
       {err && <p role="alert" className="mb-4 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-600 dark:text-red-300">{err}</p>}
       {a.prospectSync === 'error' && <p role="alert" className="mb-4 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-600 dark:text-red-300">Prospects couldn't be loaded from the database, so nothing you add here will be saved. Check your connection and reload the page. If it keeps happening, the Firestore database or its rules may not be set up yet.</p>}
 
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Prospects" value={a.prospects.length.toLocaleString()} foot={`${a.prospects.filter((p) => p.fit === 'High').length} high fit`} sub={`${a.prospects.filter((p) => !p.touches.length).length} never contacted`} />
         <StatCard label="Unassigned" value={unassigned.toLocaleString()} up={unassigned === 0} foot={unassigned ? 'Waiting for an owner' : 'Every prospect has an owner'} sub="Select rows to assign in bulk" />
         <StatCard label="Reachouts this week" value={touchesThisWeek.toLocaleString()} foot={`${a.prospects.filter((p) => p.touches.length).length} prospects contacted so far`} sub="Calls, emails, website and LinkedIn" />

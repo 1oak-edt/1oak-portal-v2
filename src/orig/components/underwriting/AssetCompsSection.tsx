@@ -9,7 +9,7 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { ASSET_CLASSES, type Lead, type PropertyAddress } from "../../types";
 import { addressName, MAIN_PIN_ID, mainAddressLine, newAddress, propertyFacts, type PropertyFacts } from "../../utils/addresses";
 import {
@@ -97,6 +97,35 @@ function SubtypeSelect({ type, value, onChange, ariaLabel, className = "" }: { t
   );
 }
 
+const num0 = (n: number) => (Number.isFinite(n) ? n : 0);
+
+// Current rent per unit per month, or "V" for a vacant space. A vacant row collects nothing in place (its pro forma rent
+// still counts), shows "Vacant", and typing a number again puts it back in occupancy.
+function RentOrVacant({ row, onChange }: { row: AssetMixRow; onChange: (patch: Partial<AssetMixRow>) => void }) {
+  const [focused, setFocused] = useState(false);
+  const [text, setText] = useState("");
+  const shown = row.vacant ? "Vacant" : row.currentRent ? `$${row.currentRent.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "";
+  return (
+    <input
+      inputMode="text"
+      aria-label="Current rent per unit per month, or V for vacant"
+      title="Monthly rent per unit. Type V to mark the space vacant"
+      placeholder="$0 or V"
+      value={focused ? text : shown}
+      onFocus={() => { setText(row.vacant ? "V" : row.currentRent ? String(row.currentRent) : ""); setFocused(true); }}
+      onBlur={() => setFocused(false)}
+      onChange={(e) => {
+        const v = e.target.value;
+        setText(v);
+        if (/^\s*v(acant)?\s*$/i.test(v)) return onChange({ vacant: true, currentRent: 0 });
+        const n = parseFloat(v.replace(/[$,\s]/g, ""));
+        onChange({ vacant: false, currentRent: Number.isFinite(n) ? n : 0 });
+      }}
+      className={`w-full rounded border border-transparent bg-transparent px-1.5 py-1 text-right tabular-nums hover:border-oak-line focus:border-oak-sage focus:bg-card focus:outline-none ${row.vacant && !focused ? "font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300" : "text-oak-ink"}`}
+    />
+  );
+}
+
 const sumBy = (rows: AssetMixRow[], f: (r: AssetMixRow) => number) => rows.reduce((s, r) => s + (Number.isFinite(f(r)) ? f(r) : 0), 0);
 
 export function AssetMixCard({ uw, calc, update, lead, addresses, onAddressesChange, addressError }: MixProps) {
@@ -118,6 +147,7 @@ export function AssetMixCard({ uw, calc, update, lead, addresses, onAddressesCha
   // Which table "Add component" at the top adds to. Falls back to the main address if that table is removed.
   const facts = useMemo(() => propertyFacts(lead, addresses, uw.mix), [lead.year_built, lead.year_renovated, addresses, uw.mix]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [leaseOpen, setLeaseOpen] = useState<string | null>(null); // the row whose lease dates are showing
   const active = groups.some((g) => g.id === activeId) ? activeId : null;
 
   const setRow = (id: string, patch: Partial<AssetMixRow>) =>
@@ -162,103 +192,132 @@ export function AssetMixCard({ uw, calc, update, lead, addresses, onAddressesCha
     const pro = sumBy(rows, (r) => rowAnnualRent(r, "proforma"));
     const curMo = sumBy(rows, (r) => rowMonthlyRent(r, "current"));
     const proMo = sumBy(rows, (r) => rowMonthlyRent(r, "proforma"));
+    const vacant = rows.filter((r) => r.vacant).reduce((a, r) => a + num0(r.units), 0);
+    // Sized and typed like the comp tables below (same width, 12px), so the mix reads as one page with them. Lease dates
+    // sit behind the calendar button on each row; the unit / tenant note stays in view.
     return (
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1760px]">
+      <div className="overflow-x-auto [&_input]:text-[12px] [&_select]:text-[12px] [&_input]:py-0.5 [&_select]:py-0.5">
+        <table className="w-full min-w-[1280px] table-fixed">
+          <colgroup>
+            {[118, 138, 66, 50, 72, 58, 96, 96, 92, 92, 100, 100, 0, 34, 28].map((wd, i) => (
+              <col key={i} style={wd ? { width: wd } : undefined} />
+            ))}
+          </colgroup>
           <thead>
             <tr>
-              <th className={th}>Asset type</th>
-              <th className={th}>Sub-type</th>
-              <th className={thR}>SF / unit</th>
-              <th className={thR}>Units</th>
-              <th className={thR}>Total SF</th>
-              <th className={thR}>% of SF</th>
-              <th className={thR}>Current rent / unit / mo</th>
-              <th className={thR}>Pro forma rent / unit / mo</th>
-              <th className={thR} title="Current rent per unit x units">Current monthly collections</th>
-              <th className={thR} title="Pro forma rent per unit x units">Pro forma monthly collections</th>
-              <th className={thR}>Current annual</th>
-              <th className={thR}>Pro forma annual</th>
-              <th className={th}>Lease start</th>
-              <th className={th}>Lease end</th>
-              <th className={th}>Description</th>
+              <th className={cth}>Asset type</th>
+              <th className={cth}>Sub-type</th>
+              <th className={cthR}>SF / unit</th>
+              <th className={cthR}>Units</th>
+              <th className={cthR}>Total SF</th>
+              <th className={cthR}>% of SF</th>
+              <th className={cthR} title="Monthly rent per unit. Type V to mark the space vacant">Current / unit / mo</th>
+              <th className={cthR}>Pro forma / unit / mo</th>
+              <th className={cthR} title="Current rent per unit x units">Current monthly</th>
+              <th className={cthR} title="Pro forma rent per unit x units">Pro forma monthly</th>
+              <th className={cthR}>Current annual</th>
+              <th className={cthR}>Pro forma annual</th>
+              <th className={cth}>Unit / tenant</th>
+              <th className={cth} title="Lease start and end">Lease</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={16} className="px-2 py-3 text-[12px] text-oak-sagelight">
+                <td colSpan={15} className="px-2 py-3 text-[12px] text-oak-sagelight">
                   No components at this address yet. Use “+ Add component”.
                 </td>
               </tr>
             )}
             {rows.map((row) => {
               const totalSf = rowTotalSf(row);
+              const open = leaseOpen === row.id;
+              const hasLease = Boolean(row.leaseStart || row.leaseEnd);
               return (
-                <tr key={row.id} className="border-t border-oak-line/60">
-                  <td className={td}>
-                    <SelectField ariaLabel="Asset type" className="min-w-[150px]" value={row.type} options={ASSET_CLASSES} onChange={(type) => setRow(row.id, { type, subtype: keepSubtype(type, row.subtype) })} />
-                  </td>
-                  <td className={td}>
-                    <SubtypeSelect ariaLabel="Sub-type" className="min-w-[150px]" type={row.type} value={row.subtype} onChange={(subtype) => setRow(row.id, { subtype })} />
-                  </td>
-                  <td className={td}>
-                    <NumField ariaLabel="SF per unit" value={row.sf} onChange={(sf) => setRow(row.id, { sf })} />
-                  </td>
-                  <td className={td}>
-                    <NumField ariaLabel="Units" value={row.units} onChange={(units) => setRow(row.id, { units })} />
-                  </td>
-                  <td className={tdR}>{totalSf > 0 ? totalSf.toLocaleString() : "—"}</td>
-                  <td className={tdR}>{calc.subjectSf > 0 ? pct(totalSf / calc.subjectSf, 1) : "—"}</td>
-                  <td className={td}>
-                    <NumField ariaLabel="Current rent per unit per month" prefix="$" value={row.currentRent} onChange={(currentRent) => setRow(row.id, { currentRent })} />
-                  </td>
-                  <td className={td}>
-                    <NumField ariaLabel="Pro forma rent per unit per month" prefix="$" value={row.proformaRent} onChange={(proformaRent) => setRow(row.id, { proformaRent })} />
-                  </td>
-                  <td className={tdR}>{rowMonthlyRent(row, "current") > 0 ? money(rowMonthlyRent(row, "current")) : "—"}</td>
-                  <td className={tdR}>{rowMonthlyRent(row, "proforma") > 0 ? money(rowMonthlyRent(row, "proforma")) : "—"}</td>
-                  <td className={tdR}>{rowAnnualRent(row, "current") > 0 ? money(rowAnnualRent(row, "current")) : "—"}</td>
-                  <td className={tdR}>{rowAnnualRent(row, "proforma") > 0 ? money(rowAnnualRent(row, "proforma")) : "—"}</td>
-                  <td className={td}>
-                    <TextField ariaLabel="Lease start date" type="date" className="min-w-[130px]" value={row.leaseStart} onChange={(leaseStart) => setRow(row.id, { leaseStart })} />
-                  </td>
-                  <td className={td}>
-                    <TextField ariaLabel="Lease end date" type="date" className="min-w-[130px]" value={row.leaseEnd} onChange={(leaseEnd) => setRow(row.id, { leaseEnd })} />
-                  </td>
-                  <td className={td}>
-                    <TextField ariaLabel="Description" className="min-w-[180px]" placeholder="e.g. 2BR/1BA garden units" value={row.description} onChange={(description) => setRow(row.id, { description })} />
-                  </td>
-                  <td className="w-8 text-right">
-                    {uw.mix.length > 1 && (
-                      <SmallButton danger title="Remove" onClick={() => update((u) => ({ ...u, mix: u.mix.filter((m) => m.id !== row.id) }))}>
-                        ×
-                      </SmallButton>
-                    )}
-                  </td>
-                </tr>
+                <Fragment key={row.id}>
+                  <tr className={`border-t border-oak-line/60 ${row.vacant ? "bg-amber-500/[0.06]" : ""}`}>
+                    <td className={ctd}>
+                      <SelectField ariaLabel="Asset type" value={row.type} options={ASSET_CLASSES} onChange={(type) => setRow(row.id, { type, subtype: keepSubtype(type, row.subtype) })} />
+                    </td>
+                    <td className={ctd}>
+                      <SubtypeSelect ariaLabel="Sub-type" type={row.type} value={row.subtype} onChange={(subtype) => setRow(row.id, { subtype })} />
+                    </td>
+                    <td className={ctd}>
+                      <NumField ariaLabel="SF per unit" value={row.sf} onChange={(sf) => setRow(row.id, { sf })} />
+                    </td>
+                    <td className={ctd}>
+                      <NumField ariaLabel="Units" value={row.units} onChange={(units) => setRow(row.id, { units })} />
+                    </td>
+                    <td className={ctdR}>{totalSf > 0 ? totalSf.toLocaleString() : "—"}</td>
+                    <td className={ctdR}>{calc.subjectSf > 0 ? pct(totalSf / calc.subjectSf, 1) : "—"}</td>
+                    <td className={ctd}>
+                      <RentOrVacant row={row} onChange={(patch) => setRow(row.id, patch)} />
+                    </td>
+                    <td className={ctd}>
+                      <NumField ariaLabel="Pro forma rent per unit per month" prefix="$" value={row.proformaRent} onChange={(proformaRent) => setRow(row.id, { proformaRent })} />
+                    </td>
+                    <td className={ctdR}>{row.vacant ? <span className="text-oak-sagelight">—</span> : rowMonthlyRent(row, "current") > 0 ? money(rowMonthlyRent(row, "current")) : "—"}</td>
+                    <td className={ctdR}>{rowMonthlyRent(row, "proforma") > 0 ? money(rowMonthlyRent(row, "proforma")) : "—"}</td>
+                    <td className={ctdR}>{row.vacant ? <span className="text-oak-sagelight">—</span> : rowAnnualRent(row, "current") > 0 ? money(rowAnnualRent(row, "current")) : "—"}</td>
+                    <td className={ctdR}>{rowAnnualRent(row, "proforma") > 0 ? money(rowAnnualRent(row, "proforma")) : "—"}</td>
+                    <td className={ctd}>
+                      <TextField ariaLabel="Unit or tenant" placeholder="Unit 201, tenant..." value={row.description} onChange={(description) => setRow(row.id, { description })} />
+                    </td>
+                    <td className="px-0.5 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setLeaseOpen(open ? null : row.id)}
+                        aria-expanded={open}
+                        aria-label={open ? "Hide lease dates" : "Lease dates"}
+                        title={hasLease ? `Lease ${row.leaseStart || "?"} to ${row.leaseEnd || "?"}` : "Add lease dates"}
+                        className={`relative rounded-md p-1 ${open ? "bg-oak-sage/15 text-oak-sage" : hasLease ? "text-oak-sage hover:bg-foreground/[0.05]" : "text-oak-line hover:text-oak-sagelight"}`}
+                      >
+                        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+                          <rect x="3" y="4.5" width="14" height="12.5" rx="1.5" />
+                          <path d="M3 8.5h14M7 2.5v4M13 2.5v4" strokeLinecap="round" />
+                        </svg>
+                        {hasLease && !open && <span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-oak-emerald" />}
+                      </button>
+                    </td>
+                    <td className="text-right">
+                      {uw.mix.length > 1 && (
+                        <SmallButton danger title="Remove" onClick={() => update((u) => ({ ...u, mix: u.mix.filter((m) => m.id !== row.id) }))}>
+                          ×
+                        </SmallButton>
+                      )}
+                    </td>
+                  </tr>
+                  {open && (
+                    <tr className="bg-foreground/[0.02]">
+                      <td colSpan={15} className="px-2 py-1.5">
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-oak-sage">
+                          <span className="font-semibold uppercase tracking-wide">Lease</span>
+                          <label className="flex items-center gap-1.5">Start <TextField ariaLabel="Lease start date" type="date" className="w-[140px]" value={row.leaseStart} onChange={(leaseStart) => setRow(row.id, { leaseStart })} /></label>
+                          <label className="flex items-center gap-1.5">End <TextField ariaLabel="Lease end date" type="date" className="w-[140px]" value={row.leaseEnd} onChange={(leaseEnd) => setRow(row.id, { leaseEnd })} /></label>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               );
             })}
           </tbody>
           <tfoot>
             <tr className="border-t border-oak-line font-semibold">
-              <td className={td}>{multi ? "Subtotal" : "Total"}</td>
+              <td className={ctd}>{multi ? "Subtotal" : "Total"}</td>
+              <td className={`${ctd} text-[11px] font-normal text-oak-sage`}>{vacant > 0 ? `${vacant} vacant` : ""}</td>
+              <td />
+              <td className={ctdR}>{units.toLocaleString()}</td>
+              <td className={ctdR}>{sf.toLocaleString()}</td>
+              <td className={ctdR}>{calc.subjectSf > 0 ? pct(sf / calc.subjectSf, 1) : "—"}</td>
               <td />
               <td />
-              <td className={tdR}>{units.toLocaleString()}</td>
-              <td className={tdR}>{sf.toLocaleString()}</td>
-              <td className={tdR}>{calc.subjectSf > 0 ? pct(sf / calc.subjectSf, 1) : "—"}</td>
-              <td />
-              <td />
-              <td className={tdR}>{money(curMo)}</td>
-              <td className={tdR}>{money(proMo)}</td>
-              <td className={tdR}>{money(cur)}</td>
-              <td className={tdR}>{money(pro)}</td>
-              <td />
-              <td />
-              <td />
-              <td />
+              <td className={ctdR}>{money(curMo)}</td>
+              <td className={ctdR}>{money(proMo)}</td>
+              <td className={ctdR}>{money(cur)}</td>
+              <td className={ctdR}>{money(pro)}</td>
+              <td colSpan={3} />
             </tr>
           </tfoot>
         </table>

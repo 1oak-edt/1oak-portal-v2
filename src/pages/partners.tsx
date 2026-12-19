@@ -35,7 +35,7 @@ export function PartnerForm({ partner, onClose }: { partner?: Partner; onClose: 
   const sel = (name: string, label: string, opts: readonly string[], def?: string) => <div><label htmlFor={`pf-${name}`} className={labelCls}>{label}</label><select id={`pf-${name}`} name={name} defaultValue={def} className={inputCls}>{opts.map((o) => <option key={o}>{o}</option>)}</select></div>
   return (
     <Modal title={p ? `Edit ${p.name}` : 'New partner'} onClose={onClose} wide>
-      <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2">
         {inp('name', 'Partner name', p?.name)}{sel('type', 'Type', PARTNER_TYPES, p?.type)}
         {inp('contact', 'Primary contact', p?.contact)}{sel('status', 'Status', PARTNER_STATUSES, p?.status ?? 'Onboarding')}
         {inp('email', 'Email', p?.email)}{inp('phone', 'Phone', p?.phone)}
@@ -70,7 +70,7 @@ function PartnerProfile({ id }: { id: string }) {
   return (
     <div>
       <button onClick={s.closePartner} className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />All partners</button>
-      <div className="mb-5 flex flex-wrap items-start gap-4">
+      <div className="mb-5 flex flex-wrap items-start gap-5">
         <Avatar name={p.name} className="size-12 text-sm" />
         <div className="min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">{p.name}<Badge tone={p.status === 'Active' ? 'green' : p.status === 'Onboarding' ? 'gold' : 'muted'}>{p.status}</Badge></h1>
@@ -80,17 +80,17 @@ function PartnerProfile({ id }: { id: string }) {
         <Btn variant="primary" onClick={() => s.startPreview({ kind: 'partner', id: p.id })}><Eye />View their portal</Btn>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Capital committed to 1Oak" value={fmtUsd(p.commitment)} foot={`${deployedPct.toFixed(0)}% deployed or allocated`} sub={`${fmtUsd(t.available)} still available`} />
         <StatCard label="Funded in loans" value={fmtUsd(t.funded)} trend={t.wavg ? `${t.wavg.toFixed(2)}%` : undefined} foot={`${t.parts.filter((x) => x.status === 'Funded').length} live positions`} sub={`${fmtUsd(t.committed)} committed, ${fmtUsd(t.indicated)} indicated`} />
         <StatCard label="Next payment from 1Oak" value={t.nextDate ? fmtFull(t.nextAmount) : 'None'} foot={t.nextDate ? `Due ${fmtDate(t.nextDate)} (${daysUntil(t.nextDate) >= 0 ? `in ${daysUntil(t.nextDate)} days` : `${-daysUntil(t.nextDate)} days overdue`})` : 'No funded positions'} sub={`${fmtFull(Math.round(t.monthlyIncome))} per month in distributions`} up={!t.overdue} />
         <StatCard label="Fees on their capital" value={fmtFull(t.fees)} foot={`${p.processing_fee_pct}% processing per funding`} sub={`${p.servicing_spread}% servicing spread kept by 1Oak`} />
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mt-4 grid gap-5 xl:grid-cols-[1.6fr_1fr]">
         <Card>
           <CardHead title="Positions" desc="Committed capital, by deal" />
-          <div className="overflow-x-auto p-5 pt-3">
+          <div className="overflow-x-auto p-6 pt-3">
             <table className="w-full min-w-[640px] text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="pb-2 font-medium">Deal</th><th className="pb-2 text-right font-medium">Amount</th><th className="pb-2 text-right font-medium">Coupon</th><th className="pb-2 text-right font-medium">Monthly</th><th className="pb-2 pl-3 font-medium">Status</th><th className="pb-2 text-right font-medium">Maturity</th></tr></thead>
               <tbody className="divide-y">
@@ -113,11 +113,11 @@ function PartnerProfile({ id }: { id: string }) {
             {t.parts.length === 0 && <Empty>No positions yet. Share deals into their opportunity stream from a deal's Capital Stack tab.</Empty>}
           </div>
         </Card>
-        <div className="grid content-start gap-4">
+        <div className="grid content-start gap-5">
           <ScheduleCard refTo={{ partner_id: p.id }} label={p.name} defaultPeople={[p.lead]} quick={[{ text: 'Follow-up call', draft: { kind: 'Follow-up', title: `Follow up: ${p.name}`, time: '10:00', mins: 30 } }, { text: 'Meeting', draft: { kind: 'Meeting', title: `Meeting: ${p.name}`, time: '11:00', mins: 60 } }, { text: 'Deadline', draft: { kind: 'Deadline', title: `${p.name}: ` } }]} />
           <Card>
             <CardHead title={<span className="flex items-center gap-2"><CalendarClock className="size-4 text-primary" />Payments due from 1Oak</span>} desc="Distributions go out on the 10th" />
-            <ul className="grid gap-2 p-5 pt-3">
+            <ul className="grid gap-2 p-6 pt-3">
               {byDate.map(([date, es]) => (
                 <li key={date} className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
                   <span className="flex size-10 shrink-0 flex-col items-center justify-center rounded-md bg-primary/15 text-primary"><span className="text-[10px] font-semibold uppercase">{fmtShort(date).split(' ')[0]}</span><span className="text-sm font-bold leading-none">{date.slice(8)}</span></span>
@@ -130,15 +130,15 @@ function PartnerProfile({ id }: { id: string }) {
           </Card>
           <Card>
             <CardHead title={<span className="flex items-center gap-2"><Banknote className="size-4 text-primary" />Payout instructions</span>} action={p.payout.verified ? <Badge tone="green"><ShieldCheck />Verified</Badge> : <Badge tone="red"><ShieldAlert />Not verified</Badge>} />
-            <div className="p-5"><Facts cols={2} rows={[['Method', p.payout.method], ['Bank', p.payout.bank || 'Not on file'], ['Account', p.payout.account ? mask(p.payout.account) : 'Not on file'], ['Routing', p.payout.routing || 'Not on file']]} /></div>
+            <div className="p-6"><Facts cols={2} rows={[['Method', p.payout.method], ['Bank', p.payout.bank || 'Not on file'], ['Account', p.payout.account ? mask(p.payout.account) : 'Not on file'], ['Routing', p.payout.routing || 'Not on file']]} /></div>
           </Card>
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mt-4 grid gap-5 xl:grid-cols-[1.6fr_1fr]">
         <Card>
           <CardHead title="Statement" desc="Fundings, fees and distributions: the same ledger the partner sees" />
-          <div className="max-h-96 overflow-y-auto p-5 pt-3">
+          <div className="max-h-96 overflow-y-auto p-6 pt-3">
             <table className="w-full text-sm">
               <tbody className="divide-y">
                 {t.ledger.slice(0, 40).map((e) => (
@@ -154,7 +154,7 @@ function PartnerProfile({ id }: { id: string }) {
             {t.ledger.length === 0 && <Empty>No activity yet.</Empty>}
           </div>
         </Card>
-        <div className="grid content-start gap-4">
+        <div className="grid content-start gap-5">
           <Card>
             <CardHead title={<span className="flex items-center gap-2"><Handshake className="size-4 text-primary" />Their opportunity stream</span>} desc={`${stream.length} live deal${stream.length === 1 ? '' : 's'} shared`} />
             <ul className="grid gap-1 p-3">
@@ -164,7 +164,7 @@ function PartnerProfile({ id }: { id: string }) {
           </Card>
           <Card>
             <CardHead title={<span className="flex items-center gap-2"><Target className="size-4 text-primary" />Investment criteria</span>} />
-            <div className="p-5"><Facts cols={2} rows={[['Ticket size', `${fmtUsd(p.min_ticket)} to ${fmtUsd(p.max_ticket)}`], ['Target yield', `${p.target_yield}%`], ['Markets', p.markets.join(', ') || 'Any'], ['Assets', p.assets.join(', ') || 'Any']]} /><p className="mt-4 text-sm text-muted-foreground">{p.notes}</p></div>
+            <div className="p-6"><Facts cols={2} rows={[['Ticket size', `${fmtUsd(p.min_ticket)} to ${fmtUsd(p.max_ticket)}`], ['Target yield', `${p.target_yield}%`], ['Markets', p.markets.join(', ') || 'Any'], ['Assets', p.assets.join(', ') || 'Any']]} /><p className="mt-4 text-sm text-muted-foreground">{p.notes}</p></div>
           </Card>
         </div>
       </div>
@@ -186,7 +186,7 @@ export function PartnersPage() {
         <Btn onClick={() => s.setView('prospecting')}><Target />Prospecting</Btn>
         <Btn variant="primary" onClick={() => setAdding(true)}><Plus />New partner</Btn>
       </PageHead>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total commitments" value={fmtUsd(totals.commit)} foot={`${s.partners.length} partners`} sub={`${s.partners.filter((p) => p.status === 'Onboarding').length} onboarding`} />
         <StatCard label="Funded in loans" value={fmtUsd(totals.funded)} trend={`${totals.commit ? ((totals.funded / totals.commit) * 100).toFixed(0) : 0}%`} foot="Partner capital at work" sub="Of total commitments" />
         <StatCard label="Committed and indicated" value={fmtUsd(totals.pending)} foot={`${indications.length} open indication${indications.length === 1 ? '' : 's'}`} sub="On deals in the pipeline" />
@@ -208,11 +208,11 @@ export function PartnersPage() {
       <Card className="mt-4 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-sm">
-            <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-5 py-2.5 font-medium">Partner</th><th className="px-3 py-2.5 text-right font-medium">Commitment</th><th className="px-3 py-2.5 font-medium">Deployed</th><th className="px-3 py-2.5 text-right font-medium">Pending</th><th className="px-3 py-2.5 font-medium">Next payment from 1Oak</th><th className="px-3 py-2.5 text-right font-medium">Fees</th><th className="px-3 py-2.5 font-medium">Lead</th></tr></thead>
+            <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-6 py-2.5 font-medium">Partner</th><th className="px-3 py-2.5 text-right font-medium">Commitment</th><th className="px-3 py-2.5 font-medium">Deployed</th><th className="px-3 py-2.5 text-right font-medium">Pending</th><th className="px-3 py-2.5 font-medium">Next payment from 1Oak</th><th className="px-3 py-2.5 text-right font-medium">Fees</th><th className="px-3 py-2.5 font-medium">Lead</th></tr></thead>
             <tbody className="divide-y">
               {rows.map(({ p, t }) => (
                 <tr key={p.id} onClick={() => s.openPartner(p.id)} className="cursor-pointer hover:bg-accent/50">
-                  <td className="px-5 py-3"><span className="flex items-center gap-2 font-medium">{p.name}<Badge tone={p.status === 'Active' ? 'green' : p.status === 'Onboarding' ? 'gold' : 'muted'}>{p.status}</Badge></span><span className="text-xs text-muted-foreground">{p.type} · {p.contact}</span></td>
+                  <td className="px-6 py-3"><span className="flex items-center gap-2 font-medium">{p.name}<Badge tone={p.status === 'Active' ? 'green' : p.status === 'Onboarding' ? 'gold' : 'muted'}>{p.status}</Badge></span><span className="text-xs text-muted-foreground">{p.type} · {p.contact}</span></td>
                   <td className="px-3 py-3 text-right font-semibold tabular-nums">{fmtUsd(p.commitment)}</td>
                   <td className="px-3 py-3"><span className="block tabular-nums">{fmtUsd(t.funded)}</span><span className="mt-1 block h-1.5 w-32 overflow-hidden rounded-full bg-muted"><span className="block h-full bg-emerald-oak" style={{ width: `${p.commitment ? Math.min(100, (t.funded / p.commitment) * 100) : 0}%` }} /></span></td>
                   <td className="px-3 py-3 text-right tabular-nums text-muted-foreground">{fmtUsd(t.committed + t.indicated)}</td>

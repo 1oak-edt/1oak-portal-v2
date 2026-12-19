@@ -40,7 +40,7 @@ function AddDrawModal({ loan, onClose }: { loan: Loan; onClose: () => void }) {
   const [target, setTarget] = useState(isoDay(30))
   return (
     <Modal title="Add a draw to the schedule" onClose={onClose}>
-      <div className="grid gap-4">
+      <div className="grid gap-5">
         <div><label className={labelCls}>Budget line</label><input value={line} onChange={(e) => setLine(e.target.value)} className={inputCls} placeholder="e.g. Roof replacement" /></div>
         <div className="grid grid-cols-2 gap-3"><div><label className={labelCls}>Amount</label><input value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} placeholder="$" /></div><div><label className={labelCls}>Target date</label><input type="date" value={target} onChange={(e) => setTarget(e.target.value)} className={inputCls} /></div></div>
         <p className="text-xs text-muted-foreground">Holdback remaining: {fmtFull(loan.holdback - loan.draws.reduce((a, d) => a + d.amount, 0))} unscheduled.</p>
@@ -66,7 +66,7 @@ export function LoanAdmin({ loan }: { loan: Loan }) {
   const dist = cap.parts.filter((p) => p.status === 'Funded' || p.status === 'Committed')
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 border-b bg-gradient-to-r from-primary/10 to-transparent px-5 py-4">
+      <div className="flex flex-wrap items-center gap-3 border-b bg-gradient-to-r from-primary/10 to-transparent px-6 py-4">
         <span className="flex size-10 items-center justify-center rounded-lg bg-primary/15 text-primary"><Briefcase className="size-5" /></span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 font-semibold">{loan.loan_no}<Badge tone={LOAN_TONE[loan.status]}>{loan.status}</Badge>{loan.status === 'Escrow' && <Badge tone="outline">Closes {fmtShort(loan.close_date)} ({daysUntil(loan.close_date)}d)</Badge>}</p>
@@ -77,12 +77,12 @@ export function LoanAdmin({ loan }: { loan: Loan }) {
       </div>
       <div className="grid gap-px bg-border sm:grid-cols-2 xl:grid-cols-4">
         {[['Principal', fmtFull(loan.principal), `Balance ${fmtFull(bal)}`], ['Rate', `${loan.rate}% IO`, `${loan.points} pts · default ${loan.default_rate}%`], ['Next payment', next ? fmtFull(next.interest + next.principal) : 'None', next ? `${next.status} ${fmtDate(next.due)}` : loan.status === 'Escrow' ? `First due ${fmtDate(loan.first_payment)}` : 'Paid in full'], ['Maturity', fmtDate(loan.maturity), loan.status === 'Paid off' ? 'Paid off' : `${daysUntil(loan.maturity)} days left`]].map(([k, v, sub]) => (
-          <div key={k} className="bg-card px-5 py-3.5"><p className="text-xs text-muted-foreground">{k}</p><p className="mt-0.5 text-lg font-semibold tabular-nums">{v}</p><p className={cn('text-xs', String(sub).startsWith('Late') ? 'font-medium text-red-600 dark:text-red-300' : 'text-muted-foreground')}>{sub}</p></div>
+          <div key={k} className="bg-card px-6 py-3.5"><p className="text-xs text-muted-foreground">{k}</p><p className="mt-0.5 text-lg font-semibold tabular-nums">{v}</p><p className={cn('text-xs', String(sub).startsWith('Late') ? 'font-medium text-red-600 dark:text-red-300' : 'text-muted-foreground')}>{sub}</p></div>
         ))}
       </div>
-      <div className="px-5"><Timeline loan={loan} /></div>
+      <div className="px-6"><Timeline loan={loan} /></div>
 
-      <div className="grid gap-4 p-5 xl:grid-cols-2">
+      <div className="grid gap-5 p-6 xl:grid-cols-2">
         {loan.status === 'Escrow' ? (
           <div className="rounded-lg border p-4">
             <p className="mb-2 flex items-center justify-between text-sm font-semibold">Escrow checklist<span className="text-xs font-normal text-muted-foreground">{escrowDone} of {loan.escrow.length}</span></p>
@@ -161,13 +161,13 @@ function ClientProfile({ id }: { id: string }) {
   return (
     <div>
       <button onClick={s.closeClient} className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />All clients</button>
-      <div className="mb-5 flex flex-wrap items-start gap-4">
+      <div className="mb-5 flex flex-wrap items-start gap-5">
         <Avatar name={c.name} className="size-12 text-sm" />
         <div className="min-w-0 flex-1"><h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">{c.name}<Badge tone="muted">{c.kind}</Badge></h1><p className="mt-1 text-sm text-muted-foreground">{c.contact} · {c.email} · {c.phone} · {c.city}, {c.state} · owner {c.owner} · client since {fmtDate(c.since)}</p></div>
         <Btn onClick={() => setNewDeal(true)}><Plus />New deal for this client</Btn>
         <Btn variant="primary" onClick={() => s.startPreview({ kind: 'client', id: c.id })}><Eye />View their portal</Btn>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Outstanding with 1Oak" value={fmtUsd(outstanding)} foot={`${loans.filter((l) => l.status === 'Funded' || l.status === 'Extended').length} serviced loans`} sub={`${loans.filter((l) => l.status === 'Paid off').length} paid off`} />
         <StatCard label="In escrow" value={String(loans.filter((l) => l.status === 'Escrow').length)} foot={fmtUsd(loans.filter((l) => l.status === 'Escrow').reduce((a, l) => a + l.principal, 0))} sub="Closing" />
         <StatCard label="Submitted deals" value={String(deals.length)} foot={fmtUsd(deals.reduce((a, d) => a + d.loan_amount, 0))} sub="In the pipeline, before escrow" />
@@ -180,7 +180,7 @@ function ClientProfile({ id }: { id: string }) {
       )}
       <div className="mt-4"><ScheduleCard refTo={{ client_id: c.id }} label={c.name} defaultPeople={[c.owner]} quick={[{ text: 'Follow-up call', draft: { kind: 'Follow-up', title: `Follow up: ${c.name}`, time: '10:00', mins: 30 } }, { text: 'Site visit', draft: { kind: 'Site visit', title: `Site visit: ${c.name}`, time: '09:00', mins: 120 } }, { text: 'Deadline', draft: { kind: 'Deadline', title: `${c.name}: ` } }]} /></div>
       <h2 className="mb-3 mt-6 text-base font-semibold">Loan administration</h2>
-      <div className="grid gap-4">{loans.map((l) => <LoanAdmin key={l.id} loan={l} />)}{loans.length === 0 && <Empty>No loan files yet. One opens here when a deal for this client moves to Escrow.</Empty>}</div>
+      <div className="grid gap-5">{loans.map((l) => <LoanAdmin key={l.id} loan={l} />)}{loans.length === 0 && <Empty>No loan files yet. One opens here when a deal for this client moves to Escrow.</Empty>}</div>
       {newDeal && <NewDealModal seed={{ borrower: c.name, contact_name: c.contact, contact_email: c.email, contact_phone: c.phone, city: c.city, state: c.state, client_id: c.id, source: 'Repeat client', property: '' }} onClose={() => setNewDeal(false)} />}
     </div>
   )
@@ -205,7 +205,7 @@ export function ClientsPage() {
   return (
     <div>
       <PageHead title="Clients" desc="Borrowers and deal submitters. Escrow opens the loan file; funding starts servicing: payments, draws, maturities and secured banking." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Loans in escrow" value={String(escrow.length)} foot={fmtUsd(escrow.reduce((a, l) => a + l.principal, 0))} sub={escrow[0] ? `Next close ${fmtDate(escrow[0].close_date)}` : 'None'} />
         <StatCard label="Serviced portfolio" value={fmtUsd(servicing.reduce((a, l) => a + loanBalance(l), 0))} foot={`${servicing.length} loans`} sub={`${fmtFull(servicing.reduce((a, l) => a + (l.principal * l.rate) / 1200, 0))} monthly interest`} />
         <StatCard label="Draws in process" value={String(openDraws.length)} up={false} foot={fmtUsd(openDraws.reduce((a, x) => a + x.d.amount, 0))} sub="Requested, inspection or approved" />
@@ -229,7 +229,7 @@ export function ClientsPage() {
             const np = nextPayment(l)
             return (
               <Card key={l.id} className="cursor-pointer p-4 transition-colors hover:border-primary/40" >
-                <button onClick={() => s.openClient(l.client_id)} className="flex w-full flex-wrap items-center gap-4 text-left">
+                <button onClick={() => s.openClient(l.client_id)} className="flex w-full flex-wrap items-center gap-5 text-left">
                   <span className="min-w-0 flex-1"><span className="flex items-center gap-2 font-medium">{clientName(l.client_id)}<Badge tone={LOAN_TONE[l.status]}>{l.status}</Badge></span><span className="block text-sm text-muted-foreground">{l.loan_no} · {propertyOf(l)}</span></span>
                   <span className="text-right"><span className="block font-semibold tabular-nums">{fmtUsd(l.principal)}</span><span className="text-xs text-muted-foreground">{l.rate}% · {l.term_months} mo</span></span>
                   {tab === 'escrow' ? (
@@ -246,8 +246,8 @@ export function ClientsPage() {
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
-            <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-5 py-2.5 font-medium">Client</th><th className="px-3 py-2.5 font-medium">Contact</th><th className="px-3 py-2.5 text-right font-medium">Deals</th><th className="px-3 py-2.5 text-right font-medium">Loans</th><th className="px-3 py-2.5 text-right font-medium">Outstanding</th><th className="px-3 py-2.5 font-medium">Owner</th></tr></thead>
-            <tbody className="divide-y">{rows.map(({ c, loans, deals, outstanding }) => <tr key={c.id} onClick={() => s.openClient(c.id)} className="cursor-pointer hover:bg-accent/50"><td className="px-5 py-3"><span className="font-medium">{c.name}</span><span className="block text-xs text-muted-foreground">{c.kind} · {c.city}, {c.state}</span></td><td className="px-3 py-3 text-xs">{c.contact}<span className="block text-muted-foreground">{c.email}</span></td><td className="px-3 py-3 text-right tabular-nums">{deals.length}</td><td className="px-3 py-3 text-right tabular-nums">{loans.length}</td><td className="px-3 py-3 text-right font-medium tabular-nums">{outstanding ? fmtUsd(outstanding) : 'n/a'}</td><td className="px-3 py-3"><Avatar name={c.owner} /></td></tr>)}</tbody>
+            <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-6 py-2.5 font-medium">Client</th><th className="px-3 py-2.5 font-medium">Contact</th><th className="px-3 py-2.5 text-right font-medium">Deals</th><th className="px-3 py-2.5 text-right font-medium">Loans</th><th className="px-3 py-2.5 text-right font-medium">Outstanding</th><th className="px-3 py-2.5 font-medium">Owner</th></tr></thead>
+            <tbody className="divide-y">{rows.map(({ c, loans, deals, outstanding }) => <tr key={c.id} onClick={() => s.openClient(c.id)} className="cursor-pointer hover:bg-accent/50"><td className="px-6 py-3"><span className="font-medium">{c.name}</span><span className="block text-xs text-muted-foreground">{c.kind} · {c.city}, {c.state}</span></td><td className="px-3 py-3 text-xs">{c.contact}<span className="block text-muted-foreground">{c.email}</span></td><td className="px-3 py-3 text-right tabular-nums">{deals.length}</td><td className="px-3 py-3 text-right tabular-nums">{loans.length}</td><td className="px-3 py-3 text-right font-medium tabular-nums">{outstanding ? fmtUsd(outstanding) : 'n/a'}</td><td className="px-3 py-3"><Avatar name={c.owner} /></td></tr>)}</tbody>
           </table>
         </Card>
       )}

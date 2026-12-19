@@ -66,7 +66,7 @@ export function AddSignalModal({ seed: s, add, onClose, onAdded }: { seed: Prosp
   return (
     <Modal title={`Add ${s.company} to prospects`} onClose={onClose} wide>
       <p className="mb-4 rounded-lg border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">{s.intro}</p>
-      <form onSubmit={(e) => void submit(e)} noValidate className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={(e) => void submit(e)} noValidate className="grid gap-5 sm:grid-cols-2">
         {field('company', 'Company', s.company)}
         {field('contact', 'Contact name', s.contact ?? '', 'If you know who to reach')}
         <div>

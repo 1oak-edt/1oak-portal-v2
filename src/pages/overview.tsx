@@ -127,7 +127,7 @@ function Funnel() {
   return (
     <Card>
       <CardHead title="Pipeline funnel" desc="Loan amount by stage" />
-      <div className="flex flex-col gap-3.5 p-5">
+      <div className="flex flex-col gap-3.5 p-6">
         {metrics.byStage.map((r) => (
           <div key={r.stage} className="grid grid-cols-[96px_1fr_auto] items-center gap-3 text-sm">
             <span className="flex items-center gap-2 font-medium"><span className="size-2 rounded-full" style={{ background: STAGE_HEX[r.stage] }} />{r.stage}</span>
@@ -206,8 +206,8 @@ export function OverviewPage() {
 
   return (
     <div>
-      <PageHead title={`Good to see you, ${s.user.split(' ')[0]}`} desc="Drag a deal between stages, or open it to work the record. Escrow opens a loan file on the Clients tab; Financed starts servicing." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <PageHead grid title="Good to see you," name={s.user} desc="Drag a deal between stages, or open it to work the record. Escrow opens a loan file on the Clients tab; Financed starts servicing." />
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Active pipeline" value={fmtUsd(m.pipeline)} trend="+12.4%" foot={`${m.liveCount} live deals`} sub="Intake through escrow" />
         <StatCard label="In escrow" value={String(m.escrow.length)} trend={escrowNext?.expected_close ? `next ${timeAgo(escrowNext.expected_close).replace(' ago', '')}` : undefined} foot={escrowNext ? `${escrowNext.property} closes first` : 'Nothing in escrow'} sub={`${fmtUsd(m.escrow.reduce((a, d) => a + d.loan_amount, 0))} closing`} />
         <StatCard label="Loans being serviced" value={fmtUsd(m.book)} trend="+3" foot={`${s.loans.filter((l) => l.status === 'Funded' || l.status === 'Extended').length} funded loans`} sub="Principal outstanding" />
@@ -230,7 +230,7 @@ export function OverviewPage() {
       </div>
 
       <DndContext sensors={sensors} onDragStart={(e) => setDragId(String(e.active.id))} onDragEnd={onEnd} onDragCancel={() => setDragId(null)}>
-        <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-4 lg:-mx-6 lg:px-6">
+        <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-4 lg:-mx-8 lg:px-8 2xl:-mx-10 2xl:px-10">
           <div className="flex min-w-[1240px] gap-3">
             {ACTIVE_STAGES.map((st) => <Column key={st} stage={st} deals={active.filter((d) => d.stage === st)} onReason={(deal, kind) => setReason({ deal, kind })} />)}
           </div>
@@ -238,13 +238,13 @@ export function OverviewPage() {
         <DragOverlay>{dragging && <div className="w-[256px] rotate-[1.5deg] cursor-grabbing rounded-lg border border-primary/60 bg-card p-3 shadow-2xl"><DealCardBody deal={dragging} /></div>}</DragOverlay>
       </DndContext>
 
-      <div className="mt-2 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mt-2 grid gap-5 xl:grid-cols-[1.6fr_1fr]">
         <DealMap deals={s.deals.filter((d) => d.stage !== 'NPL Eligibility')} />
-        <div className="grid content-start gap-4">
+        <div className="grid content-start gap-5">
           <Funnel />
           <Card>
             <CardHead title="Recent activity" desc="Stage changes across the pipeline" />
-            <ul className="flex flex-col gap-3.5 p-5">
+            <ul className="flex flex-col gap-3.5 p-6">
               {recent.map((h) => {
                 const d = s.deals.find((x) => x.id === h.deal_id)
                 if (!d) return null

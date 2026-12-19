@@ -314,7 +314,7 @@ export function ProspectRecord({ id, onClose }: { id: string; onClose: () => voi
           <ActivityFeed p={p} />
         </section>
 
-        <section className="grid gap-4 border-t pt-5 sm:grid-cols-2">
+        <section className="grid gap-5 border-t pt-5 sm:grid-cols-2">
           <h3 className="text-sm font-semibold sm:col-span-2">Details</h3>
           <label className="block"><span className={labelCls}>Assigned to</span><select value={p.assignee ?? ''} onChange={(e) => set({ assignee: e.target.value || null })} className={inputCls}><option value="">Unassigned</option>{STAFF_NAMES.map((s) => <option key={s}>{s}</option>)}</select></label>
           <label className="block"><span className={labelCls}>Status</span><select value={p.status} onChange={(e) => set({ status: e.target.value as ProspectStatus })} className={inputCls}>{PROSPECT_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label>
@@ -380,7 +380,7 @@ export function NewBlockModal({ prospectIds, onClose, onDone }: { prospectIds: s
   }
   return (
     <Modal title={`Add ${n} prospect${n === 1 ? '' : 's'} to an outreach block`} onClose={onClose} wide>
-      <form onSubmit={(e) => void submit(e)} noValidate className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={(e) => void submit(e)} noValidate className="grid gap-5 sm:grid-cols-2">
         <div role="tablist" aria-label="Block" className="flex gap-1 rounded-lg border p-1 sm:col-span-2">
           {(['new', 'existing'] as const).map((m) => <button key={m} type="button" role="tab" aria-selected={mode === m} disabled={m === 'existing' && !upcoming.length} onClick={() => setMode(m)} className={cn('flex-1 rounded-md px-3 py-1.5 text-sm transition-colors disabled:opacity-40', mode === m ? 'bg-primary/15 font-medium text-primary' : 'text-muted-foreground hover:text-foreground')}>{m === 'new' ? 'New block' : `Existing block (${upcoming.length})`}</button>)}
         </div>
@@ -415,7 +415,7 @@ export function BlockModal({ id, onClose }: { id: string; onClose: () => void })
   const channel = b.channel === 'Mixed' ? null : b.channel
   return (
     <Modal title={b.title} onClose={onClose} wide>
-      <div className="grid gap-4">
+      <div className="grid gap-5">
         <div className="grid gap-3 sm:grid-cols-4">
           <label className="block"><span className={labelCls}>Assigned to</span><select value={b.assignee} onChange={(e) => void a.updateBlock(b.id, { assignee: e.target.value })} className={inputCls}>{STAFF_NAMES.map((s) => <option key={s}>{s}</option>)}</select></label>
           <label className="block"><span className={labelCls}>Date</span><input type="date" value={b.date} onChange={(e) => e.target.value && void a.updateBlock(b.id, { date: e.target.value })} className={inputCls} /></label>

@@ -1,7 +1,7 @@
 // The outside views. Partners get an opportunity stream (the deals the team shares from the Overview) and a mirror
 // of their accounting; clients get their loans, payments, draws and documents. Both read the same records the team
 // works, filtered to their own slice.
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { BarChart3, Briefcase, CalendarClock, Check, FileText, Hammer, Handshake, LayoutDashboard, LogOut, MapPin, PanelLeft, Send, ShieldCheck, Upload, Wallet } from 'lucide-react'
 import { ASSET_CLASSES, LOAN_TYPES, addMonths, daysUntil, fmtDate, fmtFull, fmtShort, fmtUsd, ltv, mask, type Deal, type Loan } from '../data/model'
@@ -12,6 +12,7 @@ import { nextPayment } from '../pages/clients'
 import { ThemeToggle, useChartColors } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { AffiliatePortal } from './affiliate'
+import { CityClock, useReveal } from '../fx'
 import { MemoModal, MemoSnapshot, partnerCoupon, useDealMemo } from './memo'
 
 export type NavItem = { key: PortalView; label: string; icon: typeof Wallet; badge?: number }
@@ -19,10 +20,12 @@ export type NavItem = { key: PortalView; label: string; icon: typeof Wallet; bad
 export function PortalFrame({ title, sub, person, nav, onSignOut, children, contactNote }: { title: string; sub: string; person: string; nav: NavItem[]; onSignOut: () => void; children: ReactNode; contactNote?: string }) {
   const s = useStore()
   const [mobile, setMobile] = useState(false)
+  const mainRef = useRef<HTMLElement>(null)
+  useReveal(mainRef, s.portalView)
   return (
     <div className="flex min-h-dvh bg-background">
       <aside className={cn('fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r bg-card transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0', s.preview && 'lg:top-8 lg:h-[calc(100dvh-2rem)]', mobile ? 'translate-x-0' : '-translate-x-full')}>
-        <div className="flex h-14 shrink-0 items-center border-b px-4"><BrandBlock caption={sub} /></div>
+        <div className="flex h-16 shrink-0 items-center border-b px-4"><BrandBlock caption={sub} /></div>
         <nav className="flex-1 p-3">
           <ul className="grid gap-0.5">
             {nav.map(({ key, label, icon: Icon, badge }) => (
@@ -35,13 +38,13 @@ export function PortalFrame({ title, sub, person, nav, onSignOut, children, cont
       </aside>
       {mobile && <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={() => setMobile(false)} />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className={cn('sticky z-30 flex h-14 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-xl lg:px-6', s.preview ? 'top-8' : 'top-0')}>
+        <header className={cn('sticky z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-xl lg:px-8', s.preview ? 'top-8' : 'top-0')}>
           <Btn variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobile(true)} aria-label="Menu"><PanelLeft /></Btn>
           <p className="text-sm"><span className="text-muted-foreground">{title} / </span><span className="font-medium">{nav.find((n) => n.key === s.portalView)?.label}</span></p>
-          <div className="ml-auto flex items-center gap-2.5"><Badge tone="gold" className="hidden md:inline-flex">Demo data</Badge><ThemeToggle className="rounded-md" /></div>
+          <div className="ml-auto flex items-center gap-2.5"><CityClock className="mr-2 hidden lg:flex" /><Badge tone="gold" className="hidden md:inline-flex">Demo data</Badge><ThemeToggle className="rounded-md" /></div>
         </header>
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 lg:px-6">{children}</main>
-        <footer className="border-t px-6 py-4 text-xs text-muted-foreground">1Oak Capital portal, demonstration build. All names, loans, accounts and figures are fictional.</footer>
+        <main ref={mainRef} className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-8 lg:px-8 2xl:px-10">{children}</main>
+        <footer className="border-t px-6 py-4 text-xs text-muted-foreground">1Oak Capital portal, demonstration build. Names, loans, accounts and figures are example data.</footer>
       </div>
       <Toast />
     </div>
@@ -99,7 +102,7 @@ function IndicateModal({ deal, partnerId, onClose }: { deal: Deal; partnerId: st
   return (
     <Modal title="Indicate interest" onClose={onClose}>
       <p className="text-sm text-muted-foreground">{deal.asset_class} {deal.loan_type.toLowerCase()} loan in {deal.city}, {deal.state} · {fmtUsd(deal.loan_amount)}</p>
-      <div className="mt-4 grid gap-4">
+      <div className="mt-4 grid gap-5">
         <div><label className={labelCls}>Amount you would like to place</label><input value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} /><p className="mt-1 text-xs text-muted-foreground">{warn || `${fmtUsd(t.available)} available in your commitment. Monthly at your coupon: about ${fmtFull(Math.round((n * partnerCoupon(deal, p)) / 1200))}.`}</p></div>
         <div><label className={labelCls}>Note to the 1Oak team (optional)</label><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={cn(inputCls, 'h-auto py-2')} /></div>
         <p className="rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">An indication is not binding. The team will confirm your allocation and send the participation agreement. A {p.processing_fee_pct}% processing fee applies at funding.</p>
@@ -201,13 +204,13 @@ export function PartnerPortal({ partnerId, onSignOut }: { partnerId: string; onS
     { key: 'statements', label: 'Statements', icon: BarChart3 },
   ]
   const byAsset = ASSET_CLASSES.map((a) => ({ a, v: t.parts.filter((x) => x.status === 'Funded' && s.deals.find((d) => d.id === x.deal_id)?.asset_class === a).reduce((sum, x) => sum + x.amount, 0) })).filter((x) => x.v > 0)
-  const cards = (list: Deal[]) => list.length ? <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">{list.map((d) => <OpportunityCard key={d.id} deal={d} partnerId={p.id} onIndicate={() => setIndicate(d)} onMemo={() => setMemo(d)} />)}</div> : <Empty>No open opportunities right now. New ones appear here as soon as the 1Oak team shares them.</Empty>
+  const cards = (list: Deal[]) => list.length ? <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">{list.map((d) => <OpportunityCard key={d.id} deal={d} partnerId={p.id} onIndicate={() => setIndicate(d)} onMemo={() => setMemo(d)} />)}</div> : <Empty>No open opportunities right now. New ones appear here as soon as the 1Oak team shares them.</Empty>
   return (
     <PortalFrame title={p.name} sub="Partner portal" person={p.contact} nav={nav} onSignOut={onSignOut}>
       {s.portalView === 'home' && (
         <div>
-          <PageHead title={`Welcome back, ${p.contact.replace(/^Dr\. /, '').split(' ')[0]}`} desc="Your capital with 1Oak, and the loans we've opened to you." />
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <PageHead title="Welcome back," name={p.contact} desc="Your capital with 1Oak, and the loans we've opened to you." />
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Your commitment" value={fmtUsd(p.commitment)} foot={`${fmtUsd(t.available)} available to place`} sub={`${fmtUsd(t.committed + t.indicated)} allocated, not yet funded`} />
             <StatCard label="Funded in loans" value={fmtUsd(t.funded)} trend={t.wavg ? `${t.wavg.toFixed(2)}%` : undefined} foot={`${t.parts.filter((x) => x.status === 'Funded').length} performing positions`} sub="Weighted coupon shown above" />
             <StatCard label="Next distribution" value={t.nextDate ? fmtFull(t.nextAmount) : 'None'} foot={t.nextDate ? `${fmtDate(t.nextDate)} by ${p.payout.method}` : 'After your first funding'} sub={p.payout.bank ? `To ${p.payout.bank} ${mask(p.payout.account)}` : 'Payout account pending'} />
@@ -215,31 +218,31 @@ export function PartnerPortal({ partnerId, onSignOut }: { partnerId: string; onS
           </div>
           <div className="mt-6 flex items-end justify-between"><h2 className="text-base font-semibold">Opportunity stream</h2><button onClick={() => s.setPortalView('opportunities')} className="text-xs text-primary hover:underline">See all {stream.length}</button></div>
           <div className="mt-3">{cards(stream.slice(0, 3))}</div>
-          <div className="mt-6 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+          <div className="mt-6 grid gap-5 xl:grid-cols-[1.6fr_1fr]">
             <IncomeChart partnerId={p.id} />
             <Card>
               <CardHead title="Allocation" desc="Funded capital by asset class" />
-              <ul className="grid gap-3 p-5">
+              <ul className="grid gap-3 p-6">
                 {byAsset.map(({ a, v }) => <li key={a} className="text-sm"><span className="flex justify-between"><span>{a}</span><span className="tabular-nums">{fmtUsd(v)}</span></span><span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full bg-primary" style={{ width: `${(v / Math.max(1, t.funded)) * 100}%` }} /></span></li>)}
                 {byAsset.length === 0 && <li className="text-sm text-muted-foreground">Nothing funded yet.</li>}
               </ul>
             </Card>
           </div>
-          <Card className="mt-4"><CardHead title="Recent statement activity" action={<button onClick={() => s.setPortalView('statements')} className="text-xs text-primary hover:underline">Full statement</button>} /><div className="p-5 pt-3"><Statement partnerId={p.id} limit={6} /></div></Card>
+          <Card className="mt-4"><CardHead title="Recent statement activity" action={<button onClick={() => s.setPortalView('statements')} className="text-xs text-primary hover:underline">Full statement</button>} /><div className="p-6 pt-3"><Statement partnerId={p.id} limit={6} /></div></Card>
         </div>
       )}
       {s.portalView === 'opportunities' && <div><PageHead title="Opportunities" desc="First-lien loans the 1Oak team has opened to you. Indicate an amount and we'll confirm your allocation." />{cards(stream)}</div>}
-      {s.portalView === 'positions' && <div><PageHead title="Positions" desc="Every loan your capital is in, or allocated to." /><Card className="p-5"><Positions partnerId={p.id} /></Card></div>}
+      {s.portalView === 'positions' && <div><PageHead title="Positions" desc="Every loan your capital is in, or allocated to." /><Card className="p-6"><Positions partnerId={p.id} /></Card></div>}
       {s.portalView === 'statements' && (
         <div>
           <PageHead title="Statements" desc="A live mirror of your account in 1Oak's books: fundings, fees, distributions paid and scheduled."><Btn onClick={() => s.notify('Demo: the PDF statement would download here')}><FileText />Download PDF</Btn></PageHead>
-          <div className="mb-4 grid gap-4 sm:grid-cols-3">
+          <div className="mb-4 grid gap-5 sm:grid-cols-3">
             <StatCard label="Capital funded" value={fmtFull(t.funded)} foot="Outstanding principal" sub="Across performing loans" />
             <StatCard label="Distributions paid" value={fmtFull(t.paidIncome)} foot="Since inception" sub="Interest pass-through" />
             <StatCard label="Fees" value={fmtFull(t.fees)} foot={`${p.processing_fee_pct}% at each funding`} sub="Deducted at funding" />
           </div>
-          <Card className="p-5"><Statement partnerId={p.id} /></Card>
-          <Card className="mt-4 p-5 text-sm"><p className="flex items-center gap-2 font-medium"><ShieldCheck className="size-4 text-primary" />Payout account</p><p className="mt-1 text-muted-foreground">{p.payout.method} to {p.payout.bank || 'an account not yet on file'} {p.payout.account && mask(p.payout.account)}. {p.payout.verified ? 'Verified by call-back.' : 'Awaiting verification by call-back; changes are only accepted by phone.'}</p></Card>
+          <Card className="p-6"><Statement partnerId={p.id} /></Card>
+          <Card className="mt-4 p-6 text-sm"><p className="flex items-center gap-2 font-medium"><ShieldCheck className="size-4 text-primary" />Payout account</p><p className="mt-1 text-muted-foreground">{p.payout.method} to {p.payout.bank || 'an account not yet on file'} {p.payout.account && mask(p.payout.account)}. {p.payout.verified ? 'Verified by call-back.' : 'Awaiting verification by call-back; changes are only accepted by phone.'}</p></Card>
         </div>
       )}
       {memo && <MemoModal deal={memo} partner={p} onClose={() => setMemo(null)} onIndicate={() => setIndicate(memo)} />}
@@ -256,20 +259,20 @@ function ClientLoanCard({ loan }: { loan: Loan }) {
   const done = loan.escrow.filter((e) => e.done).length
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 border-b px-5 py-4">
+      <div className="flex flex-wrap items-center gap-3 border-b px-6 py-4">
         <div className="min-w-0 flex-1"><p className="flex items-center gap-2 font-semibold">{deal?.property}<Badge tone={loan.status === 'Escrow' ? 'gold' : loan.status === 'Paid off' ? 'muted' : 'green'}>{loan.status === 'Escrow' ? 'Closing' : loan.status}</Badge></p><p className="text-sm text-muted-foreground">Loan {loan.loan_no} · {deal?.city}, {deal?.state}</p></div>
       </div>
       <div className="grid gap-px bg-border sm:grid-cols-4">
-        {[['Balance', fmtFull(loanBalance(loan))], ['Rate', `${loan.rate}% interest only`], [loan.status === 'Escrow' ? 'Target closing' : 'Next payment', loan.status === 'Escrow' ? fmtDate(loan.close_date) : np ? `${fmtFull(np.interest + np.principal)} · ${fmtShort(np.due)}` : 'Paid in full'], ['Maturity', fmtDate(loan.maturity)]].map(([k, v]) => <div key={k} className="bg-card px-5 py-3"><p className="text-xs text-muted-foreground">{k}</p><p className="font-semibold tabular-nums">{v}</p></div>)}
+        {[['Balance', fmtFull(loanBalance(loan))], ['Rate', `${loan.rate}% interest only`], [loan.status === 'Escrow' ? 'Target closing' : 'Next payment', loan.status === 'Escrow' ? fmtDate(loan.close_date) : np ? `${fmtFull(np.interest + np.principal)} · ${fmtShort(np.due)}` : 'Paid in full'], ['Maturity', fmtDate(loan.maturity)]].map(([k, v]) => <div key={k} className="bg-card px-6 py-3"><p className="text-xs text-muted-foreground">{k}</p><p className="font-semibold tabular-nums">{v}</p></div>)}
       </div>
       {loan.status === 'Escrow' && (
-        <div className="p-5">
+        <div className="p-6">
           <p className="mb-2 flex justify-between text-sm font-medium">Closing checklist<span className="text-xs font-normal text-muted-foreground">{done} of {loan.escrow.length} complete</span></p>
           <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary" style={{ width: `${(done / loan.escrow.length) * 100}%` }} /></div>
           <ul className="grid gap-1 sm:grid-cols-2">{loan.escrow.map((e) => <li key={e.key} className="flex items-center gap-2 text-sm"><span className={cn('flex size-4 shrink-0 items-center justify-center rounded-full border', e.done ? 'border-emerald-oak bg-emerald-oak text-white' : 'border-input')}>{e.done && <Check className="size-2.5" strokeWidth={3} />}</span><span className={cn(e.done && 'text-muted-foreground')}>{e.label}</span>{!e.done && e.party === 'Borrower' && <Badge tone="gold" className="ml-auto">Needed from you</Badge>}</li>)}</ul>
         </div>
       )}
-      {loan.status !== 'Escrow' && loan.status !== 'Paid off' && <div className="px-5 py-3 text-xs text-muted-foreground">{loan.borrower_bank.autopay ? `Autopay on: ${loan.borrower_bank.bank} ${mask(loan.borrower_bank.account)} is debited on the 1st.` : 'Autopay is off. Payments are due on the 1st by ACH or wire.'} {loan.extension.options - loan.extension.used > 0 && `${loan.extension.options - loan.extension.used} extension option${loan.extension.options - loan.extension.used === 1 ? '' : 's'} of ${loan.extension.months} months available (${loan.extension.fee_pct}% fee). Maturity in ${daysUntil(loan.maturity)} days.`}</div>}
+      {loan.status !== 'Escrow' && loan.status !== 'Paid off' && <div className="px-6 py-3 text-xs text-muted-foreground">{loan.borrower_bank.autopay ? `Autopay on: ${loan.borrower_bank.bank} ${mask(loan.borrower_bank.account)} is debited on the 1st.` : 'Autopay is off. Payments are due on the 1st by ACH or wire.'} {loan.extension.options - loan.extension.used > 0 && `${loan.extension.options - loan.extension.used} extension option${loan.extension.options - loan.extension.used === 1 ? '' : 's'} of ${loan.extension.months} months available (${loan.extension.fee_pct}% fee). Maturity in ${daysUntil(loan.maturity)} days.`}</div>}
     </Card>
   )
 }
@@ -284,7 +287,7 @@ function SubmitDeal({ clientId }: { clientId: string }) {
   return (
     <Card className="mx-auto max-w-2xl">
       <CardHead title="Submit a new deal" desc="It goes straight to the 1Oak team's leads inbox." />
-      <div className="grid gap-4 p-5 sm:grid-cols-2">
+      <div className="grid gap-5 p-6 sm:grid-cols-2">
         <div className="sm:col-span-2"><label className={labelCls}>Property address</label><input value={f.property} onChange={set('property')} className={inputCls} /></div>
         <div className="grid grid-cols-[1fr_72px] gap-3"><div><label className={labelCls}>City</label><input value={f.city} onChange={set('city')} className={inputCls} /></div><div><label className={labelCls}>State</label><input value={f.state} onChange={set('state')} className={inputCls} /></div></div>
         <div><label className={labelCls}>Loan amount requested</label><input value={f.amount} onChange={set('amount')} placeholder="$" className={inputCls} /></div>
@@ -320,26 +323,26 @@ export function ClientPortal({ clientId, onSignOut }: { clientId: string; onSign
     <PortalFrame title={c.name} sub="Client portal" person={c.contact} nav={nav} onSignOut={onSignOut}>
       {s.portalView === 'home' && (
         <div>
-          <PageHead title={`Hello, ${c.contact.split(' ')[0]}`} desc="Your loans with 1Oak Capital at a glance." />
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <PageHead title="Hello," name={c.contact} desc="Your loans with 1Oak Capital at a glance." />
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Outstanding balance" value={fmtUsd(active.reduce((a, l) => a + loanBalance(l), 0))} foot={`${active.length} active loan${active.length === 1 ? '' : 's'}`} sub={`${loans.filter((l) => l.status === 'Paid off').length} paid off`} />
             <StatCard label="Next payment" value={np ? fmtFull(np.interest + np.principal) : 'None'} up={np?.status !== 'Late'} foot={np ? `${np.status === 'Late' ? 'Late, was due' : 'Due'} ${fmtDate(np.due)}` : 'Nothing due'} sub="Interest only, due on the 1st" />
             <StatCard label="Construction holdback" value={fmtUsd(holdback - drawn)} foot={`${fmtUsd(drawn)} drawn of ${fmtUsd(holdback)}`} sub="Available to draw" />
             <StatCard label="In the pipeline" value={String(submitted.length)} foot={submitted.length ? fmtUsd(submitted.reduce((a, d) => a + d.loan_amount, 0)) : 'Nothing under review'} sub="Deals 1Oak is reviewing for you" />
           </div>
           <h2 className="mb-3 mt-6 text-base font-semibold">Your loans</h2>
-          <div className="grid gap-4">{active.map((l) => <ClientLoanCard key={l.id} loan={l} />)}{active.length === 0 && <Empty>No active loans.</Empty>}</div>
+          <div className="grid gap-5">{active.map((l) => <ClientLoanCard key={l.id} loan={l} />)}{active.length === 0 && <Empty>No active loans.</Empty>}</div>
           {submitted.length > 0 && <Card className="mt-4"><CardHead title="Deals under review" /><ul className="divide-y p-2 pt-3">{submitted.map((d) => <li key={d.id} className="flex items-center gap-3 px-3 py-2.5 text-sm"><span className="flex-1 font-medium">{d.property}</span><span className="tabular-nums">{fmtUsd(d.loan_amount)}</span><Badge tone="outline">{d.stage === 'Intake' ? 'Received' : d.stage === 'Qualified' ? 'In review' : 'Terms in progress'}</Badge></li>)}</ul></Card>}
         </div>
       )}
       {s.portalView === 'loans' && (
         <div>
           <PageHead title="My loans" desc="Balances, payment history and maturity for every loan." />
-          <div className="grid gap-4">
+          <div className="grid gap-5">
             {loans.map((l) => (
               <div key={l.id} className="grid gap-3">
                 <ClientLoanCard loan={l} />
-                {l.payments.length > 0 && <Card className="p-5"><p className="mb-2 flex items-center gap-2 text-sm font-medium"><CalendarClock className="size-4 text-primary" />Payment history · {l.loan_no}</p><ul className="grid max-h-60 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">{l.payments.map((p) => <li key={p.id} className="flex items-center justify-between rounded-md border px-3 py-1.5 text-xs"><span>{fmtDate(p.due)}</span><span className="tabular-nums">{fmtFull(p.interest + p.principal)}</span><Badge tone={p.status === 'Paid' ? 'green' : p.status === 'Late' ? 'red' : p.status === 'Due' ? 'gold' : 'outline'}>{p.status}</Badge></li>)}</ul></Card>}
+                {l.payments.length > 0 && <Card className="p-6"><p className="mb-2 flex items-center gap-2 text-sm font-medium"><CalendarClock className="size-4 text-primary" />Payment history · {l.loan_no}</p><ul className="grid max-h-60 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">{l.payments.map((p) => <li key={p.id} className="flex items-center justify-between rounded-md border px-3 py-1.5 text-xs"><span>{fmtDate(p.due)}</span><span className="tabular-nums">{fmtFull(p.interest + p.principal)}</span><Badge tone={p.status === 'Paid' ? 'green' : p.status === 'Late' ? 'red' : p.status === 'Due' ? 'gold' : 'outline'}>{p.status}</Badge></li>)}</ul></Card>}
               </div>
             ))}
           </div>
@@ -351,11 +354,11 @@ export function ClientPortal({ clientId, onSignOut }: { clientId: string; onSign
           {draws.length ? (
             <Card className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-sm">
-                <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-5 py-2.5 font-medium">#</th><th className="px-3 py-2.5 font-medium">Work</th><th className="px-3 py-2.5 font-medium">Loan</th><th className="px-3 py-2.5 text-right font-medium">Amount</th><th className="px-3 py-2.5 font-medium">Status</th><th /></tr></thead>
+                <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-6 py-2.5 font-medium">#</th><th className="px-3 py-2.5 font-medium">Work</th><th className="px-3 py-2.5 font-medium">Loan</th><th className="px-3 py-2.5 text-right font-medium">Amount</th><th className="px-3 py-2.5 font-medium">Status</th><th /></tr></thead>
                 <tbody className="divide-y">
                   {draws.map(({ l, d }) => (
                     <tr key={d.id}>
-                      <td className="px-5 py-3 text-muted-foreground">{d.n}</td>
+                      <td className="px-6 py-3 text-muted-foreground">{d.n}</td>
                       <td className="px-3 py-3">{d.line}<span className="block text-xs text-muted-foreground">{d.funded_on ? `Funded ${fmtDate(d.funded_on)}` : `Planned ${fmtDate(d.target)}`}</span></td>
                       <td className="px-3 py-3 font-mono text-xs">{l.loan_no}</td>
                       <td className="px-3 py-3 text-right tabular-nums">{fmtFull(d.amount)}</td>
@@ -372,11 +375,11 @@ export function ClientPortal({ clientId, onSignOut }: { clientId: string; onSign
       {s.portalView === 'documents' && (
         <div>
           <PageHead title="Documents" desc="Upload what the closing checklist asks for, and find your loan documents." />
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-2">
             {loans.filter((l) => l.status !== 'Paid off').map((l) => (
               <Card key={l.id}>
                 <CardHead title={l.loan_no} desc={s.deals.find((d) => d.id === l.deal_id)?.property} action={<label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground"><Upload className="size-4" />Upload<input type="file" multiple className="sr-only" onChange={(e) => { const fs = e.target.files; if (fs) { for (const f of Array.from(fs)) s.addDoc(l.deal_id, f.name, 'Borrower Information', `${Math.max(1, Math.round(f.size / 1e3))} KB`); s.pushAlert(`${c.name} uploaded ${fs.length} document${fs.length === 1 ? '' : 's'} to ${l.loan_no}`, l.deal_id, c.contact); s.notify('Uploaded. The 1Oak team has been notified.') } e.target.value = '' }} /></label>} />
-                <ul className="divide-y p-5 pt-3">{docs.filter((d) => d.deal_id === l.deal_id).map((d) => <li key={d.id} className="flex items-center gap-3 py-2 text-sm"><FileText className="size-4 text-primary" /><span className="flex-1 truncate">{d.name}</span><span className="text-xs text-muted-foreground">{d.category}</span></li>)}{!docs.some((d) => d.deal_id === l.deal_id) && <li className="py-3 text-sm text-muted-foreground">No documents yet.</li>}</ul>
+                <ul className="divide-y p-6 pt-3">{docs.filter((d) => d.deal_id === l.deal_id).map((d) => <li key={d.id} className="flex items-center gap-3 py-2 text-sm"><FileText className="size-4 text-primary" /><span className="flex-1 truncate">{d.name}</span><span className="text-xs text-muted-foreground">{d.category}</span></li>)}{!docs.some((d) => d.deal_id === l.deal_id) && <li className="py-3 text-sm text-muted-foreground">No documents yet.</li>}</ul>
               </Card>
             ))}
           </div>
