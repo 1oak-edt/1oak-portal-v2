@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { DueChip, ScheduleCard, dueFor } from './calendar'
 import { SourcesUsesCard } from './sourcesUses'
 import { ConfidenceChip, GradeRing, MemoModal, useDealMemo } from '../portals/memo'
+import { InternalMemo } from '../portals/internalMemo'
 import { FullOverviewForm, SoftQuotePane, TermSheetPane, UnderwritingPane } from '../orig/RecordTabs'
 
 const STATUS_TONE: Record<ParticipationStatus, 'gold' | 'green' | 'muted' | 'outline' | 'default'> = { Indicated: 'gold', Committed: 'default', Funded: 'green', Repaid: 'muted', Declined: 'outline' }
@@ -359,7 +360,7 @@ export function DealRecord() {
         </div>
       </div>
       <div className="flex-1 overflow-y-auto px-4 py-5 lg:px-6" key={deal.id + tab}>
-        {tab === 'overview' ? <Overview deal={deal} /> : tab === 'dataroom' ? <DataRoom deal={deal} /> : tab === 'underwriting' ? <UnderwritingPane deal={deal} /> : tab === 'softquote' ? <SoftQuotePane deal={deal} /> : tab === 'termsheet' ? <TermSheetPane deal={deal} /> : tab === 'checklist' ? <Checklist deal={deal} /> : <CapitalStack deal={deal} />}
+        {tab === 'overview' ? <Overview deal={deal} /> : tab === 'dataroom' ? <DataRoom deal={deal} /> : tab === 'underwriting' ? <UnderwritingPane deal={deal} /> : tab === 'softquote' ? <SoftQuotePane deal={deal} /> : tab === 'termsheet' ? <TermSheetPane deal={deal} /> : tab === 'memo' ? <InternalMemo deal={deal} /> : tab === 'checklist' ? <Checklist deal={deal} /> : <CapitalStack deal={deal} />}
       </div>
       {reason && <ReasonDialog deal={deal} kind={reason} onClose={() => setReason(null)} />}
     </div>

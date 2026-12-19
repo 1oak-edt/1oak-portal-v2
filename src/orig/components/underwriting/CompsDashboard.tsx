@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ASSET_CLASSES, type Lead, type PropertyAddress } from "../../types";
-import { diffPct, rentCompsIn, rentStats, saleCompsIn, saleStats, subjectFigures, usableRent, usableSale } from "../../utils/compStats";
+import { comparesPerUnit, diffPct, inSegment, subjectFigures, rentCompsIn, rentSegments, rentStats, saleCompsIn, saleSegments, saleStats, subjectSegment, usableRent, usableSale, type CompSegment } from "../../utils/compStats";
+import { rentMonthly } from "../../utils/underwriting";
 import { compLink, newSubmarket, type SubmarketStat, type Underwriting, type UwResult } from "../../utils/underwriting";
 import { money } from "../../utils/underwritingFormat";
 import { Card, NumField, SmallButton, TextField } from "./fields";
@@ -20,7 +21,10 @@ const INK = "#232C17";
 const RED = "#9B3D2E";
 
 const pct1 = (n: number | null, d = 1) => (n == null ? "—" : `${n.toFixed(d)}%`);
-const signed = (n: number, d = 1, suffix = "%") => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(d)}${suffix}`;
+const signed = (n: number, d = 1, suffix = "%") => {
+  const r = Number(n.toFixed(d)); // so a rounding to zero reads 0.0%, never −0.0%
+  return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(d)}${suffix}`;
+};
 
 // Trend pill after the zip's Delta badge: a small arrow and the figure, green when the move is favourable, rose when not.
 function Delta({ value, text, lowerIsBetter = false }: { value: number | null; text?: string; lowerIsBetter?: boolean }) {
@@ -132,6 +136,28 @@ function Bars({ rows, refs, color, fmt, empty }: { rows: BarRow[]; refs: RefLine
 
 const label = (c: { address: string }, i: number) => c.address.trim() || `Comp ${i + 1}`;
 
+// Comp-type filter: "All" plus one chip per asset type (and, for rent comps, per unit or space type within it).
+function SegChips({ segs, value, onChange, label: l }: { segs: CompSegment[]; value: string; onChange: (k: string) => void; label: string }) {
+  if (segs.length < 2) return null;
+  const chip = (key: string, text: string, sub = false) => (
+    <button
+      key={key}
+      type="button"
+      onClick={() => onChange(key)}
+      aria-pressed={value === key}
+      className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${value === key ? "border-oak-dark bg-oak-dark text-oak-cream" : `border-oak-line text-oak-sage hover:border-oak-sage ${sub ? "border-dashed" : ""}`}`}
+    >
+      {text}
+    </button>
+  );
+  return (
+    <div className="mb-2.5 flex flex-wrap gap-1" role="group" aria-label={l}>
+      {chip("all", "All types")}
+      {segs.map((sg) => chip(sg.key, sg.label, !!sg.subtype))}
+    </div>
+  );
+}
+
 export function CompsDashboard({ uw, calc, lead, addresses, update }: Props) {
   const choices = useMemo(() => buildPropertyChoices(lead, addresses), [lead.property_address, lead.city, lead.state, addresses]);
   const multi = addresses.length > 0;
@@ -140,12 +166,23 @@ export function CompsDashboard({ uw, calc, lead, addresses, update }: Props) {
   const view = !multi || !choices.some((c) => c.id === sel) ? "all" : sel;
   const scope = view === "all" ? undefined : { property: view, valid };
 
-  const sales = saleCompsIn(uw, scope);
-  const rents = rentCompsIn(uw, scope);
+  const allSales = saleCompsIn(uw, scope);
+  const allRents = rentCompsIn(uw, scope);
+  // Comp type in view on each side. A type that no longer exists (comps edited, property changed) falls back to all.
+  const saleSegs = useMemo(() => saleSegments(allSales), [allSales]);
+  const rentSegs = useMemo(() => rentSegments(allRents), [allRents]);
+  const [saleKey, setSaleKey] = useState("all");
+  const [rentKey, setRentKey] = useState("all");
+  const saleSeg = saleSegs.find((x) => x.key === saleKey) ?? null;
+  const rentSeg = rentSegs.find((x) => x.key === rentKey) ?? null;
+  const sales = allSales.filter((c) => inSegment(c, saleSeg));
+  const rents = allRents.filter((c) => inSegment(c, rentSeg));
   const ss = saleStats(sales);
   const rs = rentStats(rents);
-  const subject = subjectFigures(uw, scope);
-  const purchasePsf = view === "all" && (lead.purchase_price ?? 0) > 0 && calc.subjectSf > 0 ? (lead.purchase_price as number) / calc.subjectSf : null;
+  const subject = subjectSegment(uw, scope, rentSeg);
+  const purchasePsf = view === "all" && !saleSeg && (lead.purchase_price ?? 0) > 0 && calc.subjectSf > 0 ? (lead.purchase_price as number) / calc.subjectSf : null;
+  // A unit type (2 Bed / 2 Bath, Suite...) with subject units reads per unit per month as well as per SF.
+  const unitRents = comparesPerUnit(rentSeg) && subject.units > 0 && subject.unitRentCurrent != null;
   const salePoints: BarRow[] = sales.map((c, i) => ({ c, i })).filter(({ c }) => usableSale(c)).map(({ c, i }) => ({ label: label(c, i), value: c.price / c.sf }));
   const rentPoints: BarRow[] = rents.map((c, i) => ({ c, i })).filter(({ c }) => usableRent(c)).map(({ c, i }) => ({ label: label(c, i), value: c.rentPsf }));
 
@@ -166,9 +203,13 @@ export function CompsDashboard({ uw, calc, lead, addresses, update }: Props) {
   // Subject against the comps
   const compare: { metric: string; subject: string; comps: string; diff: number | null; lowerIsBetter: boolean }[] = [];
   if (purchasePsf != null && ss.psfAvg != null) compare.push({ metric: "Purchase price $/SF vs sale comps", subject: money(purchasePsf, 0), comps: money(ss.psfAvg, 0), diff: diffPct(purchasePsf, ss.psfAvg), lowerIsBetter: true });
-  if (subject.currentPsf != null && rs.psfAvg != null) compare.push({ metric: "In-place rent $/SF/yr vs rent comps", subject: money(subject.currentPsf, 2), comps: money(rs.psfAvg, 2), diff: diffPct(subject.currentPsf, rs.psfAvg), lowerIsBetter: false });
-  if (subject.proformaPsf != null && rs.psfAvg != null) compare.push({ metric: "Pro forma rent $/SF/yr vs rent comps", subject: money(subject.proformaPsf, 2), comps: money(rs.psfAvg, 2), diff: diffPct(subject.proformaPsf, rs.psfAvg), lowerIsBetter: true });
-  if (uw.capRateCurrent > 0 && ss.capAvg != null) compare.push({ metric: "Underwritten cap rate vs sale comps", subject: pct1(uw.capRateCurrent, 2), comps: pct1(ss.capAvg, 2), diff: uw.capRateCurrent - ss.capAvg, lowerIsBetter: false });
+  const rentTag = rentSeg ? ` (${rentSeg.label})` : "";
+  const saleTag = saleSeg ? ` (${saleSeg.label})` : "";
+  if (subject.currentPsf != null && rs.psfAvg != null) compare.push({ metric: `In-place rent $/SF/yr vs rent comps${rentTag}`, subject: money(subject.currentPsf, 2), comps: money(rs.psfAvg, 2), diff: diffPct(subject.currentPsf, rs.psfAvg), lowerIsBetter: false });
+  if (subject.unitRentCurrent != null && rs.moAvg != null && unitRents) compare.push({ metric: `In-place rent / unit / mo vs rent comps${rentTag}`, subject: money(subject.unitRentCurrent, 0), comps: money(rs.moAvg, 0), diff: diffPct(subject.unitRentCurrent, rs.moAvg), lowerIsBetter: false });
+  if (subject.unitRentProforma != null && rs.moAvg != null && unitRents) compare.push({ metric: `Pro forma rent / unit / mo vs rent comps${rentTag}`, subject: money(subject.unitRentProforma, 0), comps: money(rs.moAvg, 0), diff: diffPct(subject.unitRentProforma, rs.moAvg), lowerIsBetter: true });
+  if (subject.proformaPsf != null && rs.psfAvg != null) compare.push({ metric: `Pro forma rent $/SF/yr vs rent comps${rentTag}`, subject: money(subject.proformaPsf, 2), comps: money(rs.psfAvg, 2), diff: diffPct(subject.proformaPsf, rs.psfAvg), lowerIsBetter: true });
+  if (uw.capRateCurrent > 0 && ss.capAvg != null) compare.push({ metric: `Underwritten cap rate vs sale comps${saleTag}`, subject: pct1(uw.capRateCurrent, 2), comps: pct1(ss.capAvg, 2), diff: uw.capRateCurrent - ss.capAvg, lowerIsBetter: false });
 
   // ---- submarket benchmarks
   const all = uw.submarkets ?? [];
@@ -209,6 +250,7 @@ export function CompsDashboard({ uw, calc, lead, addresses, update }: Props) {
             </div>
             <span className="text-[11px] text-oak-sagelight">{ss.n} of {ss.total} used</span>
           </div>
+          <SegChips segs={saleSegs} value={saleSeg ? saleSeg.key : "all"} onChange={setSaleKey} label="Sale comp type" />
           <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Tile label="Avg $/SF" value={ss.psfAvg != null ? money(ss.psfAvg, 0) : "—"} sub={ss.psfMedian != null ? `median ${money(ss.psfMedian, 0)}` : undefined} />
             <Tile label="$/SF range" value={ss.psfMin != null ? `${money(ss.psfMin, 0)} – ${money(ss.psfMax, 0)}` : "—"} range={ss.psfMin != null && ss.psfMax != null && ss.psfAvg != null ? { min: ss.psfMin, max: ss.psfMax, at: ss.psfAvg } : undefined} sub={ss.psfMin != null ? "dot marks the average" : undefined} />
@@ -228,17 +270,40 @@ export function CompsDashboard({ uw, calc, lead, addresses, update }: Props) {
             </div>
             <span className="text-[11px] text-oak-sagelight">{rs.n} of {rs.total} used</span>
           </div>
+          <SegChips segs={rentSegs} value={rentSeg ? rentSeg.key : "all"} onChange={setRentKey} label="Rent comp type" />
           <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Tile label="Avg $/SF/yr" value={rs.psfAvg != null ? money(rs.psfAvg, 2) : "—"} sub={rs.psfMedian != null ? `median ${money(rs.psfMedian, 2)}` : undefined} />
             <Tile label="$/SF/yr range" value={rs.psfMin != null ? `${money(rs.psfMin, 2)} – ${money(rs.psfMax, 2)}` : "—"} range={rs.psfMin != null && rs.psfMax != null && rs.psfAvg != null ? { min: rs.psfMin, max: rs.psfMax, at: rs.psfAvg } : undefined} sub={rs.psfMin != null ? "dot marks the average" : undefined} />
             <Tile label="Avg $/MO" value={rs.moAvg != null ? money(rs.moAvg, 0) : "—"} sub={rs.sfAvg != null ? `avg ${rs.sfAvg.toLocaleString(undefined, { maximumFractionDigits: 0 })} SF` : undefined} />
-            <Tile label="In-place $/SF/yr" value={subject.currentPsf != null ? money(subject.currentPsf, 2) : "—"} sub="from the asset mix" />
-            <Tile label="Pro forma $/SF/yr" value={subject.proformaPsf != null ? money(subject.proformaPsf, 2) : "—"} sub="from the asset mix" />
+            {unitRents ? (
+              <>
+                <Tile label="In-place rent / unit" value={subject.unitRentCurrent != null ? money(subject.unitRentCurrent, 0) : "—"} sub={subject.units ? `${subject.units} subject units, per month` : "no subject units of this type"} />
+                <Tile label="Pro forma rent / unit" value={subject.unitRentProforma != null ? money(subject.unitRentProforma, 0) : "—"} sub="per month, from the asset mix" />
+              </>
+            ) : (
+              <>
+                <Tile label="In-place $/SF/yr" value={subject.currentPsf != null ? money(subject.currentPsf, 2) : "—"} sub={rentSeg ? `subject ${rentSeg.label} rows` : "from the asset mix"} />
+                <Tile label="Pro forma $/SF/yr" value={subject.proformaPsf != null ? money(subject.proformaPsf, 2) : "—"} sub={rentSeg ? `subject ${rentSeg.label} rows` : "from the asset mix"} />
+              </>
+            )}
             <Tile label="Comps vs in-place" value={rs.psfAvg != null && subject.currentPsf != null ? signed((diffPct(rs.psfAvg, subject.currentPsf) as number) * 100) : "—"} sub="avg rent comp vs subject" />
           </div>
           <Bars rows={rentPoints} refs={rentRefs} color={RENT_COLOR} fmt={(n) => money(n, 2)} empty="Add rent comps with a rent $/SF to see them here." />
         </section>
       </div>
+
+      <ByType
+        saleSegs={saleSegs}
+        rentSegs={rentSegs}
+        sales={allSales}
+        rents={allRents}
+        uw={uw}
+        scope={scope}
+        saleKey={saleSeg?.key ?? "all"}
+        rentKey={rentSeg?.key ?? "all"}
+        pickSale={setSaleKey}
+        pickRent={setRentKey}
+      />
 
       {compare.length > 0 && (
         <div className="mt-5 overflow-x-auto">
@@ -409,3 +474,110 @@ function SubmarketCard({ s, uw, valid, multi, choices, set, remove }: CardProps)
   );
 }
 
+
+// Every comp type side by side: what each type's comps say, and (for rent) the subject's own rows of that type against them.
+function ByType({ saleSegs, rentSegs, sales, rents, uw, scope, saleKey, rentKey, pickSale, pickRent }: {
+  saleSegs: CompSegment[];
+  rentSegs: CompSegment[];
+  sales: import("../../utils/underwriting").SaleComp[];
+  rents: import("../../utils/underwriting").RentComp[];
+  uw: Underwriting;
+  scope: { property: string; valid: ReadonlySet<string> } | undefined;
+  saleKey: string;
+  rentKey: string;
+  pickSale: (k: string) => void;
+  pickRent: (k: string) => void;
+}) {
+  if (saleSegs.length < 2 && rentSegs.length < 2) return null;
+  const allSale = saleStats(sales);
+  const allRent = rentStats(rents);
+  const th = "px-2 py-1 text-right font-semibold";
+  const row = (active: boolean) => `cursor-pointer border-b border-oak-line/60 hover:bg-foreground/[0.03] ${active ? "bg-oak-gold/10" : ""}`;
+  return (
+    <div className="mt-5 grid gap-5 xl:grid-cols-2">
+      {saleSegs.length > 1 && (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[440px] text-[12px]">
+            <caption className="mb-1 text-left text-[13px] font-semibold text-oak-ink">Sale comps by type</caption>
+            <thead>
+              <tr className="border-b border-oak-line text-left text-[11px] text-oak-sage">
+                <th className="py-1.5 pr-3 font-semibold">Type</th>
+                <th className={th}>Comps</th>
+                <th className={th}>Avg $/SF</th>
+                <th className={th}>vs all</th>
+                <th className={th}>Avg cap</th>
+                <th className="py-1 pl-2 text-right font-semibold">Avg $/unit</th>
+              </tr>
+            </thead>
+            <tbody>
+              {saleSegs.map((sg) => {
+                const st = saleStats(sales.filter((c) => inSegment(c, sg)));
+                const d = diffPct(st.psfAvg, allSale.psfAvg);
+                return (
+                  <tr key={sg.key} className={row(saleKey === sg.key)} onClick={() => pickSale(saleKey === sg.key ? "all" : sg.key)}>
+                    <td className="py-1.5 pr-3 font-medium text-oak-ink">{sg.label}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{st.n}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{st.psfAvg != null ? money(st.psfAvg, 0) : "—"}</td>
+                    <td className="px-2 py-1.5 text-right">{d != null ? <Delta value={d * 100} /> : "—"}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{pct1(st.capAvg, 2)}</td>
+                    <td className="py-1.5 pl-2 text-right tabular-nums">{st.perUnitAvg != null ? money(st.perUnitAvg, 0) : "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rentSegs.length > 1 && (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] text-[12px]">
+            <caption className="mb-1 text-left text-[13px] font-semibold text-oak-ink">Rent comps by type</caption>
+            <thead>
+              <tr className="border-b border-oak-line text-left text-[11px] text-oak-sage">
+                <th className="py-1.5 pr-3 font-semibold">Type</th>
+                <th className={th}>Comps</th>
+                <th className={th}>Avg $/SF/yr</th>
+                <th className={th}>Avg $/MO</th>
+                <th className={th}>Subject in place</th>
+                <th className={th}>Pro forma</th>
+                <th className="py-1 pl-2 text-right font-semibold">Pro forma vs comps</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rentSegs.map((sg) => {
+                const cs = rents.filter((c) => inSegment(c, sg));
+                const st = rentStats(cs);
+                const subj = subjectSegment(uw, scope, sg);
+                // Units (apartments, rooms) read per unit per month; space (suites, SF) reads per SF per year.
+                const perUnit = comparesPerUnit(sg) && subj.units > 0 && subj.unitRentCurrent != null && st.moAvg != null;
+                const subjCur = perUnit ? subj.unitRentCurrent : subj.currentPsf;
+                const subjPro = perUnit ? subj.unitRentProforma : subj.proformaPsf;
+                const comp = perUnit ? st.moAvg : st.psfAvg;
+                const d = diffPct(subjPro ?? subjCur, comp);
+                const f = (n: number | null) => (n == null ? "—" : perUnit ? `${money(n, 0)}/mo` : money(n, 2));
+                return (
+                  <tr key={sg.key} className={row(rentKey === sg.key)} onClick={() => pickRent(rentKey === sg.key ? "all" : sg.key)}>
+                    <td className={`py-1.5 pr-3 text-oak-ink ${sg.subtype ? "pl-3" : "font-medium"}`}>{sg.subtype ? sg.subtype : sg.label}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{st.n}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{st.psfAvg != null ? money(st.psfAvg, 2) : "—"}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{st.moAvg != null ? money(st.moAvg, 0) : "—"}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{f(subjCur)}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums">{f(subjPro)}</td>
+                    <td className="py-1.5 pl-2 text-right">{d != null ? <Delta value={d * 100} lowerIsBetter /> : "—"}</td>
+                  </tr>
+                );
+              })}
+              <tr className="text-[11px] text-oak-sagelight">
+                <td className="py-1.5 pr-3">All rent comps</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{allRent.n}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{allRent.psfAvg != null ? money(allRent.psfAvg, 2) : "—"}</td>
+                <td className="px-2 py-1.5 text-right tabular-nums">{allRent.moAvg != null ? money(allRent.moAvg, 0) : "—"}</td>
+                <td colSpan={3} className="py-1.5 pl-2 text-right">Click a row to filter the charts above</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

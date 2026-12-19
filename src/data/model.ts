@@ -38,7 +38,7 @@ export const LOAN_TYPES = ['Acquisition', 'Bridge', 'Construction', 'Refinance']
 export const EXIT_STRATEGIES = ['Refinance', 'Sale / Disposition', 'Permanent Takeout', 'Payoff at Maturity', 'Other'] as const
 export const DEAL_SOURCES = ['Affiliate', 'Website', 'Meta Lead Ads', 'Direct', 'Repeat client'] as const
 
-export const DEAL_TABS = ['overview', 'dataroom', 'underwriting', 'softquote', 'termsheet', 'checklist', 'capital'] as const
+export const DEAL_TABS = ['overview', 'dataroom', 'underwriting', 'softquote', 'termsheet', 'memo', 'checklist', 'capital'] as const
 export type DealTab = (typeof DEAL_TABS)[number]
 export const DEAL_TAB_LABELS: Record<DealTab, string> = {
   overview: 'Overview',
@@ -46,6 +46,7 @@ export const DEAL_TAB_LABELS: Record<DealTab, string> = {
   underwriting: 'Valuation & Underwriting',
   softquote: 'Soft Quote',
   termsheet: 'Term Sheet',
+  memo: 'Deal Memo',
   checklist: 'Escrow Checklist',
   capital: 'Capital Stack',
 }

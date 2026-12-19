@@ -6,6 +6,7 @@ import type { Deal } from "../data/model";
 import { exampleUnderwriting, extrasFor } from "./bridge";
 import type { SoftQuoteData } from "./utils/softQuote";
 import type { TermSheetData } from "./utils/termSheet";
+import { PALMARA_ID, PALMARA_TERM_SHEET, PALMARA_TS_SAVED, PALMARA_UW, PALMARA_UW_SAVED } from "../data/palmara";
 
 type Saved<T> = { data: Partial<T> | null; updated_at: string | null; updated_by: string | null };
 
@@ -28,6 +29,10 @@ const need = () => {
 const uwDocs = new Map<string, Saved<Underwriting>>();
 const sqDocs = new Map<string, Saved<SoftQuoteData>>();
 const tsDocs = new Map<string, Saved<TermSheetData>>();
+
+// The deal copied from the live portal: its saved underwriting and term sheet, with who saved them and when
+uwDocs.set(PALMARA_ID, { data: structuredClone(PALMARA_UW), ...PALMARA_UW_SAVED });
+tsDocs.set(PALMARA_ID, { data: structuredClone(PALMARA_TERM_SHEET), ...PALMARA_TS_SAVED });
 
 const tick = <T,>(v: T) => new Promise<T>((r) => window.setTimeout(() => r(v), 60));
 const stamp = () => ({ updated_at: new Date().toISOString(), updated_by: need().user });
@@ -80,4 +85,6 @@ export function underwritingNow(deal: Deal): Partial<Underwriting> {
 }
 
 export const hasSoftQuote = (id: string) => sqDocs.has(id);
+export const termSheetNow = (id: string) => tsDocs.get(id) ?? null;
+export const underwritingSavedNow = (id: string) => uwDocs.get(id) ?? null;
 export const hasTermSheet = (id: string) => tsDocs.has(id);

@@ -1,9 +1,11 @@
-// Example data for the 1Oak Portal demo. Every company, person, address, account and figure here is fictional.
+// Example data for the 1Oak Portal demo. Every company, person, address, account and figure here is fictional, except the
+// Palmara Capital Partners deal (see palmara.ts), copied from the live portal as an example card at the team's request.
 import {
   ESCROW_TEMPLATE, addMonths, isoDay,
   type CalEvent, type Affiliate, type Alert, type Client, type Comment, type Deal, type DealDoc, type Draw, type InboxLead, type LedgerEntry, type Loan,
   type NplDeal, type Partner, type Participation, type Payment, type StageChange, type Submission, type SubmissionDoc, type SUItem, type Task,
 } from './model'
+import { PALMARA_COMMENTS, PALMARA_DEAL, PALMARA_HISTORY, PALMARA_TASKS } from './palmara'
 
 const ts = (offset: number, h = 10) => { const d = new Date(); d.setDate(d.getDate() + offset); d.setHours(h, 15, 0, 0); return d.toISOString() }
 
@@ -56,6 +58,7 @@ export const seedDeals: Deal[] = [
   deal({ id: 'd11', important: true, borrower: 'Magnolia Street Development', client_id: 'cl4', contact_name: 'Tasha Greer', property: '1220 Magnolia St', city: 'Nashville', state: 'TN', lat: 36.16, lng: -86.78, asset_class: 'Multifamily', loan_type: 'Construction', loan_amount: 8750000, value: 13900000, stage: 'Submitted', assigned_to: 'Griffin Hillier', source: 'Repeat client', rate: 12.5, term_months: 24, points: 2.5, exit_strategy: 'Sale / Disposition', summary: '24 for-sale townhomes, fully entitled, permits in hand. GMP contract with a bonded GC.', highlights: ['Permits issued', 'GMP contract', '9 reservations with deposits'], shared_with: ['p1', 'p2', 'p3', 'p4', 'p5'] }, 33, 5),
   deal({ id: 'd12', borrower: 'Sterling Point Medical', property: '75 Sterling Pt', city: 'Charlotte', state: 'NC', lat: 35.22, lng: -80.84, asset_class: 'Office', loan_type: 'Acquisition', loan_amount: 4800000, purchase_price: 6600000, value: 6900000, stage: 'Submitted', assigned_to: 'Eric Thomas', source: 'Website', shared_with: ['p3'] }, 29, 9),
   deal({ id: 'd13', borrower: 'Tidewater Industrial LP', property: '5100 Terminal Blvd', city: 'Norfolk', state: 'VA', lat: 36.9, lng: -76.31, asset_class: 'Industrial', loan_type: 'Bridge', loan_amount: 6300000, value: 9400000, stage: 'Submitted', assigned_to: 'Devin Hunter', source: 'Affiliate', affiliate_id: 'af4', idle: true }, 52, 24),
+  PALMARA_DEAL,
   deal({ id: 'd14', borrower: 'Bayshore Retail Partners LP', client_id: 'cl2', property: 'Bayshore Commons, 4100 W Kennedy', city: 'Tampa', state: 'FL', lat: 27.94, lng: -82.52, asset_class: 'Retail', loan_type: 'Refinance', loan_amount: 2700000, value: 4600000, stage: 'Submitted', assigned_to: 'Richie Guerra', source: 'Repeat client', summary: 'Second-phase refinance once the grocer opens.' }, 15, 3),
   // Escrow
   deal({ id: 'd15', important: true, borrower: 'Front Range Logistics Co.', client_id: 'cl3', contact_name: 'Peter Albrecht', contact_email: 'peter@frlogistics.example', contact_phone: '(303) 555-0219', property: '2700 S Abilene St', city: 'Aurora', state: 'CO', lat: 39.67, lng: -104.83, asset_class: 'Industrial', loan_type: 'Acquisition', loan_amount: 5250000, purchase_price: 7400000, value: 7700000, stage: 'Escrow', assigned_to: 'Eric Thomas', source: 'Affiliate', affiliate_id: 'af3', rate: 11.25, term_months: 18, expected_close: isoDay(9), summary: 'Two-building flex industrial, 88,000 sf, 92% leased.', shared_with: ['p1', 'p2', 'p4'] }, 61, 12),
@@ -186,17 +189,20 @@ export const seedTasks: Task[] = [
   { id: 't6', title: 'Broker BOV', deal_id: 'd6', assignee: 'Eric Thomas', due: isoDay(5), status: 'Open', created_at: ts(-4) },
   { id: 't7', title: 'Request Call', deal_id: 'd7', assignee: 'Jeff Thomas', due: isoDay(-2), status: 'Done', created_at: ts(-9) },
   { id: 't8', title: 'Inspect draw 3 (facade)', deal_id: 'd19', assignee: 'Richie Guerra', due: isoDay(1), status: 'Open', created_at: ts(-2) },
+  ...PALMARA_TASKS,
 ]
 export const seedComments: Comment[] = [
   { id: 'c1', deal_id: 'd11', author: 'Griffin Hillier', body: 'GC confirmed the GMP holds through Q2. Shared with all five partners.', at: ts(-1, 14) },
   { id: 'c2', deal_id: 'd11', author: 'Devin Hunter', body: 'Marrow Creek indicated $1.5M. Halden wants the completion guaranty first.', at: ts(-1, 16) },
   { id: 'c3', deal_id: 'd15', author: 'Eric Thomas', body: 'Title cleared the old easement. Waiting on wire verification.', at: ts(-2, 11) },
   { id: 'c4', deal_id: 'd6', author: 'Charlie Thomas', body: 'Hospital LOI is signed, not the lease. Price it as 40% pre-leased with a holdback.', at: ts(-3, 9) },
+  ...PALMARA_COMMENTS,
 ]
-export const seedHistory: StageChange[] = seedDeals.flatMap((d) => [
+export const seedHistory: StageChange[] = seedDeals.filter((d) => d.id !== PALMARA_DEAL.id).flatMap((d) => [
   { id: `h-${d.id}-0`, deal_id: d.id, from: null, to: 'Intake' as const, by: d.assigned_to, at: d.created_at },
   ...(d.stage !== 'Intake' ? [{ id: `h-${d.id}-1`, deal_id: d.id, from: (d.prior_stage ?? 'Intake'), to: d.stage, by: d.assigned_to, at: d.stage_changed_at }] : []),
 ])
+seedHistory.push(...PALMARA_HISTORY)
 const doc = (id: string, deal_id: string, name: string, category: string, size: string, by: string, age: number): DealDoc => ({ id, deal_id, name, category, size, by, at: ts(-age) })
 export const seedDocs: DealDoc[] = [
   doc('f1', 'd11', 'Magnolia GMP Contract.pdf', 'Purchase Agreements', '2.4 MB', 'Griffin Hillier', 6),

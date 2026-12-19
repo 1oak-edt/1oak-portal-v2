@@ -109,7 +109,15 @@ export function dealMemo(deal: Deal, docs: DealDoc[]): DealMemo {
   const refiGap = stabilizedValue * 0.65 - deal.loan_amount;
   // Per-unit pricing only means something for residential and hotel keys, not commercial suites
   const unitAsset = ["Multifamily", "Single-Family / SFR", "Hospitality"].includes(deal.asset_class);
-  const perUnit = unitAsset && r.subjectUnits > 0 ? value / r.subjectUnits : null;
+  // Only the residential (or hotel) rows count as units: a ground-floor restaurant or an office suite in the same building
+  // is commercial space, described by its SF
+  const unitRows = uw.mix.filter((m) => m.type === deal.asset_class);
+  const otherRows = uw.mix.filter((m) => m.type !== deal.asset_class);
+  const units = unitAsset ? unitRows.reduce((a, m) => a + (m.units || 0), 0) : r.subjectUnits;
+  const otherSf = otherRows.reduce((a, m) => a + (m.sf || 0) * (m.units || 0), 0);
+  const otherTypes = Array.from(new Set(otherRows.map((m) => m.type.toLowerCase())));
+  // A building that also holds commercial space is priced per SF: its value isn't all in the units
+  const perUnit = unitAsset && units > 0 && otherSf === 0 ? value / units : null;
 
   // ---- 1. collateral coverage: how far the value can fall before the loan is impaired
   const collateral: Factor = {
@@ -160,7 +168,7 @@ export function dealMemo(deal: Deal, docs: DealDoc[]): DealMemo {
         headline: `${pct(sm.vacancyPct, 1)} vacancy`,
         detail: `${sm.name} (${sm.period}): ${pct(sm.vacancyPct, 1)} vacancy, rents ${sm.rentGrowthPct >= 0 ? "up" : "down"} ${pct(Math.abs(sm.rentGrowthPct), 1)} year over year, market cap rate ${sm.capRatePct.toFixed(2)}%.`,
       }
-    : { key: "market", label: "Market", weight: 0.1, score: 55, confidence: "Indicative", headline: `${deal.city}, ${deal.state}`, detail: `No submarket report for this asset type; read from the comparable land sales around ${deal.city}.` };
+    : { key: "market", label: "Market", weight: 0.1, score: 55, confidence: "Indicative", headline: `${deal.city}, ${deal.state}`, detail: deal.asset_class === "Land" ? `No submarket report for land; read from the comparable land sales around ${deal.city}.` : `No CoStar submarket report entered yet; read from the ${comps.length} sale and ${uw.rentComps.filter((c) => c.include).length} rent comps around ${deal.city}.` };
 
   // ---- 5. sponsor & exit: cash at risk ahead of us, and whether the exit works on our numbers
   const eqScore = equityPct == null ? 50 : scale(equityPct, 10, 30, 40, 95);
@@ -189,8 +197,9 @@ export function dealMemo(deal: Deal, docs: DealDoc[]): DealMemo {
   const confidence = Math.round(factors.reduce((a, f) => a + CONFIDENCE_SCORE[f.confidence] * f.weight, 0));
 
   // ---- synopsis, in plain words
-  const size = r.subjectUnits > 1 && unitAsset
-    ? `${r.subjectUnits}-${deal.asset_class === "Hospitality" ? "key" : "unit"} ${deal.asset_class.toLowerCase()}`
+  const commercial = unitAsset && otherSf > 0 ? ` with ${Math.round(otherSf).toLocaleString("en-US")} SF of ${otherTypes.join(" and ")} space` : "";
+  const size = units > 1 && unitAsset
+    ? `${units}-${deal.asset_class === "Hospitality" ? "key" : "unit"} ${deal.asset_class.toLowerCase()}`
     : r.subjectSf > 0 ? `${Math.round(r.subjectSf).toLocaleString("en-US")} SF ${deal.asset_class.toLowerCase()}` : deal.asset_class.toLowerCase();
   const vintage = build ? " (ground-up construction)" : x.year_built ? `, built in ${x.year_built}${x.year_renovated ? ` and renovated in ${x.year_renovated}` : ""}` : "";
   const purpose = deal.purchase_price
@@ -198,12 +207,12 @@ export function dealMemo(deal: Deal, docs: DealDoc[]): DealMemo {
     : deal.loan_type === "Construction" ? "Proceeds fund vertical construction against a fixed-price contract, drawn as work is completed."
     : deal.loan_type === "Refinance" ? "Proceeds retire the existing lender and fund closing costs." : "Proceeds take out the current lender and fund the business plan.";
   const synopsis = [
-    `A ${usd(deal.loan_amount)} first-lien ${deal.loan_type.toLowerCase()} loan secured by a ${size} property in ${deal.city}, ${deal.state}${vintage}. ${purpose}`,
+    `A ${usd(deal.loan_amount)} first-lien ${deal.loan_type.toLowerCase()} loan secured by a ${size} property${commercial} in ${deal.city}, ${deal.state}${vintage}. ${purpose}`,
     land
       ? `We value the site at ${usd(value)} off the contract price and closed land sales, putting the loan at ${pct(ltvPct)} of value.`
       : build
       ? `We value the completed project at ${usd(value)}${perUnit ? ` (${usd(perUnit)} per unit)` : r.valuePsf ? ` ($${Math.round(r.valuePsf)}/SF)` : ""}, putting the loan at ${pct(ltvPct)} of value. Projected NOI on completion is ${usd(r.current.noi)}, a ${pct(dy!, 1)} debt yield, rising to ${usd(r.proforma.noi)} once leased up.`
-      : `We underwrite the property at ${usd(value)} (${r.valueBasisLabel.toLowerCase()}${perUnit ? `, ${usd(perUnit)} per unit` : r.valuePsf ? `, $${Math.round(r.valuePsf)}/SF` : ""}), putting the loan at ${pct(ltvPct)} LTV. In-place NOI is ${usd(r.current.noi)}, a ${pct(dy!, 1)} debt yield, rising to ${usd(r.proforma.noi)} on the pro forma.`,
+      : `We underwrite the property at ${usd(value)} (${r.valueBasisLabel.charAt(0).toLowerCase() + r.valueBasisLabel.slice(1)}${perUnit ? `, ${usd(perUnit)} per unit` : r.valuePsf ? `, $${Math.round(r.valuePsf)}/SF` : ""}), putting the loan at ${pct(ltvPct)} LTV. In-place NOI is ${usd(r.current.noi)}, a ${pct(dy!, 1)} debt yield, rising to ${usd(r.proforma.noi)} on the pro forma.`,
     `The loan runs ${deal.term_months} months at ${deal.rate}% with ${deal.points} points, interest only. The planned exit is a ${deal.exit_strategy.toLowerCase()}; at stabilization the loan is ${pct(stabilizedLtv)} of value.`,
   ];
 
@@ -231,7 +240,7 @@ export function dealMemo(deal: Deal, docs: DealDoc[]): DealMemo {
     strengths: strengths.slice(0, 4), watch: watch.slice(0, 3),
     value, ltv: ltvPct, cushion, stabilizedLtv, dscr, dscrProforma: dscrPf, debtYield: dy, debtYieldProforma: dyPf,
     noi: r.current.noi, noiProforma: r.proforma.noi, compCount: comps.length, compPsf, compCap, valuePsf: r.valuePsf, perUnit,
-    units: r.subjectUnits, sf: r.subjectSf, equity, equityPct, reserve, reserveMonths, refiGap,
+    units, sf: r.subjectSf, equity, equityPct, reserve, reserveMonths, refiGap,
     vacancy: sm?.vacancyPct ?? null, rentGrowth: sm?.rentGrowthPct ?? null, submarket: sm?.name ?? null, sensitivity: r.sensitivity,
   };
 }

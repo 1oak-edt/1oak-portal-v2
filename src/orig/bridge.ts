@@ -3,6 +3,7 @@
 // proceeds, additional addresses, sale history, year built...) live here. Also generates each deal's example underwriting.
 import type { Deal } from "../data/model";
 import type { Lead, NewLeadInput, PropertyAddress, UseOfProceedsItem } from "./types";
+import { PALMARA_EXTRAS, PALMARA_ID, PALMARA_UW } from "../data/palmara";
 import { calcPnL, emptyPnL, newMixRow, rowAnnualRent, type AssetMixRow, type PnL, type RentComp, type SaleComp, type SubmarketStat, type Underwriting, type UseRow } from "./utils/underwriting";
 
 // ---------------------------------------------------------------- deterministic example data
@@ -24,20 +25,23 @@ const SPONSORS = ["Marcus Reyes", "Alan Whitcomb", "Nina Castellanos", "Peter Al
 const STREETS = ["Main St", "Camelback Rd", "Broadway", "Oak Ave", "Central Ave", "Commerce Dr", "Market St", "Elm St", "Park Blvd", "Washington St", "Industrial Way", "Mill Rd", "Ridge Pkwy", "Lake Dr", "Highland Ave", "Union St"];
 
 // Per asset class: how the subject is broken down, and the market's rent and pricing
-const PROFILE: Record<string, { psf: number; rentPsf: number; cap: number; rows: { sub: string; share: number; sf: number }[] }> = {
+const PROFILE: Record<string, { psf: number; rentPsf: number; cap: number; rows: { sub: string; share: number; sf: number; type?: string }[] }> = {
   Multifamily: { psf: 0, rentPsf: 0, cap: 6.25, rows: [{ sub: "1 Bed / 1 Bath", share: 0.5, sf: 720 }, { sub: "2 Bed / 2 Bath", share: 0.4, sf: 1010 }, { sub: "3 Bed / 2 Bath", share: 0.1, sf: 1240 }] },
   Office: { psf: 205, rentPsf: 27, cap: 8.25, rows: [{ sub: "Traditional", share: 0.6, sf: 0 }, { sub: "Medical", share: 0.25, sf: 0 }, { sub: "Executive", share: 0.15, sf: 0 }] },
   Retail: { psf: 235, rentPsf: 24, cap: 7.5, rows: [{ sub: "Anchor", share: 0.45, sf: 0 }, { sub: "Inline / Shop", share: 0.4, sf: 0 }, { sub: "Pad / Outparcel", share: 0.15, sf: 0 }] },
   Industrial: { psf: 118, rentPsf: 11.5, cap: 6.75, rows: [{ sub: "Warehouse", share: 0.55, sf: 0 }, { sub: "Flex", share: 0.35, sf: 0 }, { sub: "Office", share: 0.1, sf: 0 }] },
   Hospitality: { psf: 175, rentPsf: 0, cap: 8.75, rows: [{ sub: "Standard Room", share: 0.75, sf: 360 }, { sub: "Suite", share: 0.25, sf: 520 }] },
   "Self-Storage": { psf: 92, rentPsf: 14, cap: 6.5, rows: [{ sub: "Climate-Controlled", share: 0.5, sf: 0 }, { sub: "Drive-Up", share: 0.4, sf: 0 }, { sub: "Vehicle / RV / Boat (Covered)", share: 0.1, sf: 0 }] },
-  "Mixed-Use": { psf: 215, rentPsf: 26, cap: 7, rows: [{ sub: "Residential", share: 0.6, sf: 0 }, { sub: "Retail", share: 0.3, sf: 0 }, { sub: "Office", share: 0.1, sf: 0 }] },
+  // Mixed-use is broken down by its real asset types, so its comps split Multifamily (by unit type) vs Retail vs Office
+  "Mixed-Use": { psf: 215, rentPsf: 26, cap: 7, rows: [{ type: "Multifamily", sub: "1 Bed / 1 Bath", share: 0.35, sf: 700 }, { type: "Multifamily", sub: "2 Bed / 2 Bath", share: 0.25, sf: 1000 }, { type: "Retail", sub: "Inline / Shop", share: 0.3, sf: 0 }, { type: "Office", sub: "Traditional", share: 0.1, sf: 0 }] },
   "Single-Family / SFR": { psf: 0, rentPsf: 0, cap: 6.5, rows: [{ sub: "", share: 1, sf: 1480 }] },
 };
 
 const EXPENSE_SPLIT: [keyof PnL, number][] = [["taxes", 0.3], ["insurance", 0.14], ["utilities", 0.12], ["repairs", 0.12], ["suppliesMaterials", 0.03], ["turnover", 0.04], ["contractServices", 0.07], ["payroll", 0.1], ["marketing", 0.03], ["ga", 0.04], ["legalFees", 0.01]];
 
 export function exampleUnderwriting(deal: Deal, extras: LeadExtras): Partial<Underwriting> {
+  // The one deal copied from the live portal opens with its real underwriting
+  if (deal.id === PALMARA_ID) return structuredClone(PALMARA_UW);
   const r = rng(deal.id);
   const jitter = (spread: number) => 1 + (r() - 0.5) * 2 * spread;
   const value = deal.value || deal.purchase_price || deal.loan_amount / 0.65;
@@ -57,12 +61,18 @@ export function exampleUnderwriting(deal: Deal, extras: LeadExtras): Partial<Und
     const totalSf = prof.psf > 0 ? round(value / prof.psf, 100) : 0;
     const totalUnits = deal.asset_class === "Multifamily" ? Math.max(8, round(value / 118000, 1)) : deal.asset_class === "Single-Family / SFR" ? 38 : deal.asset_class === "Hospitality" ? Math.max(40, round(value / 95000, 1)) : 0;
     // Larger units rent for more: weight each row's share of the rent by its unit size
-    const weightTotal = prof.rows.reduce((a, x) => a + x.share * (x.sf || 1), 0);
+    // Larger apartments rent for more; in a mixed-use building commercial space is weighted by its share alone
+  const weightOf = (x: { share: number; sf: number; type?: string }) => x.share * (deal.asset_class === "Mixed-Use" ? (x.type === "Multifamily" && x.sf ? x.sf / 850 : 1) : x.sf || 1);
+  const weightTotal = prof.rows.reduce((a, x) => a + weightOf(x), 0);
     for (const row of prof.rows) {
-      const m = newMixRow(deal.asset_class);
+      const m = newMixRow(row.type ?? deal.asset_class);
       if (row.sub) m.subtype = row.sub;
-      const rentShare = gprCurrent * ((row.share * (row.sf || 1)) / weightTotal);
-      if (totalUnits) {
+      const rentShare = gprCurrent * (weightOf(row) / weightTotal);
+      if (row.type === "Multifamily" && !totalUnits) {
+        // Apartments inside a mixed-use building
+        m.units = Math.max(4, round((value * row.share) / 140000, 1));
+        m.sf = row.sf;
+      } else if (totalUnits) {
         m.units = Math.max(1, Math.round(totalUnits * row.share));
         m.sf = row.sf;
       } else {
@@ -74,7 +84,7 @@ export function exampleUnderwriting(deal: Deal, extras: LeadExtras): Partial<Und
       m.proformaRent = round(m.currentRent * upside, 5);
       m.leaseStart = iso(400 + Math.floor(r() * 900));
       m.leaseEnd = new Date(Date.now() + (200 + Math.floor(r() * 1400)) * 86400000).toISOString().slice(0, 10);
-      m.description = totalUnits ? `${m.units} units, ${Math.round(r() * 6 + 92)}% occupied` : `${m.units} suites`;
+      m.description = totalUnits || row.type === "Multifamily" ? `${m.units} units, ${Math.round(r() * 6 + 92)}% occupied` : `${m.units} suites`;
       mix.push(m);
     }
   } else {
@@ -109,13 +119,16 @@ export function exampleUnderwriting(deal: Deal, extras: LeadExtras): Partial<Und
   const addr = () => `${100 + Math.floor(r() * 9800)} ${STREETS[Math.floor(r() * STREETS.length)]}, ${deal.city}, ${deal.state}`;
   const subjectSf = mix.reduce((a, m) => a + m.sf * m.units, 0);
   const valuePsf = subjectSf > 0 ? value / subjectSf : 100;
-  const saleComps: SaleComp[] = Array.from({ length: 5 }, (_, i) => {
+  const saleComps: SaleComp[] = Array.from({ length: deal.asset_class === "Mixed-Use" ? 6 : 5 }, (_, i) => {
     const sf = round(subjectSf * (0.6 + r() * 0.9), 100) || 20000;
     const sold = i < 4;
-    const units = deal.asset_class === "Multifamily" ? Math.max(8, Math.round(sf / 850)) : undefined;
+    // A mixed-use deal is comped against each of its asset types: whole mixed-use buildings, apartment buildings and retail
+    const type = deal.asset_class === "Mixed-Use" ? (["Mixed-Use", "Multifamily", "Retail", "Multifamily", "Mixed-Use", "Retail"][i] ?? "Mixed-Use") : deal.asset_class;
+    const units = type === "Multifamily" ? Math.max(8, Math.round(sf / 850)) : undefined;
+    const typeAdj = type === "Retail" ? 1.08 : type === "Multifamily" ? 0.95 : 1;
     return {
-      id: id(), address: addr(), type: deal.asset_class, saleDate: sold ? iso(30 + Math.floor(r() * 500)) : "", price: round(sf * valuePsf * jitter(0.14), 5000), sf,
-      capRate: land ? 0 : Math.round((cap + (r() - 0.5) * 0.9) * 100) / 100, include: i !== 4 || r() > 0.5, status: sold ? "Sold" : "For Sale", daysOnMarket: Math.floor(20 + r() * 180),
+      id: id(), address: addr(), type, saleDate: sold ? iso(30 + Math.floor(r() * 500)) : "", price: round(sf * valuePsf * typeAdj * jitter(0.14), 5000), sf,
+      capRate: land ? 0 : Math.round((cap + (r() - 0.5) * 0.9) * 100) / 100, include: i !== 4 || deal.asset_class === "Mixed-Use" || r() > 0.5, status: sold ? "Sold" : "For Sale", daysOnMarket: Math.floor(20 + r() * 180),
       yearBuilt: 1972 + Math.floor(r() * 48), ...(units ? { units } : {}), ...near(), note: i === 0 ? "Closest comp by vintage and size" : "",
     };
   });
@@ -124,7 +137,7 @@ export function exampleUnderwriting(deal: Deal, extras: LeadExtras): Partial<Und
     const psfYr = m.sf > 0 ? (m.currentRent * 12 * upside * jitter(0.08)) / m.sf : 0;
     const sf = m.sf > 0 ? round(m.sf * jitter(0.15), 10) : 1000;
     return {
-      id: id(), address: addr(), type: deal.asset_class, ...(row.sub ? { subtype: row.sub } : {}), sf, rentPsf: Math.round(psfYr * 100) / 100, leaseType: ["Retail", "Industrial"].includes(deal.asset_class) ? "NNN" : deal.asset_class === "Office" ? "Full Service / Gross" : "Modified Gross",
+      id: id(), address: addr(), type: m.type, ...(row.sub ? { subtype: row.sub } : {}), sf, rentPsf: Math.round(psfYr * 100) / 100, leaseType: ["Retail", "Industrial"].includes(m.type) ? "NNN" : m.type === "Office" ? "Full Service / Gross" : "Modified Gross",
       include: true, status: r() > 0.3 ? "Leased" : "For Lease", daysOnMarket: Math.floor(10 + r() * 120), leaseDate: iso(20 + Math.floor(r() * 300)), ...near(),
     };
   }));
@@ -243,7 +256,7 @@ export function carryIntoDeal(dealId: string, patch: Partial<LeadExtras>) {
 export function extrasFor(deal: Deal): LeadExtras {
   let x = extras.get(deal.id);
   if (!x) {
-    x = { ...exampleExtras(deal), ...carried.get(deal.id) };
+    x = { ...(deal.id === PALMARA_ID ? structuredClone(PALMARA_EXTRAS) : exampleExtras(deal)), ...carried.get(deal.id) };
     extras.set(deal.id, x);
   }
   return x;

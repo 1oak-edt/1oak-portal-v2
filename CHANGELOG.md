@@ -33,6 +33,12 @@ Updated December 13, 2026. A working demo of the next version of the 1Oak Tracke
 - **Carries into the deal:** converting the lead opens an Intake deal with the package files in its Data Room (marked "Affiliate package"), the Sources & Uses on the deal Overview (editable there), and a comment listing what's missing and why. Files the broker adds later go straight to the deal's Data Room.
 - **Internal view:** the Affiliates tab shows each affiliate's packages and where they stand.
 
+## Deal memo and comps (Dec 19)
+- **Example card from the live portal:** Palmara Capital Partners LLC, 751 & 755 S Clark St (Chicago) is copied in from portal.1oaklending.com with its deal fields, full underwriting (rent roll, 15 sale comps, 23 rent comps, P&L, valuation, debt, notes), term sheet, comments, deal chat, tasks and stage history. The data room was not copied. This is the one deal in the demo that is real, not example data.
+- **Comps split by type:** in Comps analytics, sale comps filter by asset type (Multifamily vs Retail...) and rent comps by asset and unit type (Studio vs 3 Bed / 2.5 Bath...). Charts, tiles and the subject comparison follow the filter. Two "by type" tables compare every type at once. Apartments and hotel keys also compare rent per unit per month; commercial space compares $/SF.
+- **Internal Deal Memo tab** on every deal: the partner deal memo exactly as partners see it, then the full underwriting: borrower and request, sources and uses, rent roll, operating statement, valuation and cap-rate sensitivity, loan sizing and returns, comps by type with every comp listed, LOI terms, file history, and the underwriting notes and comments. **Print / save PDF** prints the memo on its own.
+- **Memo fixes:** a building with commercial space counts only its apartments as units, and is priced per SF rather than per unit.
+
 ## Still to do
-- **Hosting:** the demo runs only on this computer for now. It needs to be put on a hosted link before it can be shared.
+- **Hosting:** live on GitHub Pages (public). Before the Palmara deal is pushed there, decide whether real deal data should be public.
 - **File storage:** uploads in the demo (Data Room and affiliate packages) are listed by name but not stored. A hosted version needs real, secure file storage.

@@ -79,7 +79,7 @@ export function MemoSnapshot({ memo, onOpen }: { memo: DealMemo; onOpen: () => v
 }
 
 // ---------------------------------------------------------------- the full memo
-function Section({ icon: Icon, title, desc, children, className }: { icon: typeof Gauge; title: string; desc?: string; children: ReactNode; className?: string }) {
+export function Section({ icon: Icon, title, desc, children, className }: { icon: typeof Gauge; title: string; desc?: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn('rounded-xl border bg-card', className)}>
       <header className="flex items-start gap-2.5 border-b px-5 py-3.5"><Icon className="mt-0.5 size-4 shrink-0 text-primary" /><div><h3 className="text-sm font-semibold">{title}</h3>{desc && <p className="text-xs text-muted-foreground">{desc}</p>}</div></header>
@@ -88,7 +88,7 @@ function Section({ icon: Icon, title, desc, children, className }: { icon: typeo
   )
 }
 
-function Metric({ label, value, sub, warn }: { label: string; value: string; sub?: string; warn?: boolean }) {
+export function Metric({ label, value, sub, warn }: { label: string; value: string; sub?: string; warn?: boolean }) {
   return (
     <div className="rounded-lg bg-gradient-to-br from-primary/[0.06] to-transparent p-3">
       <p className="text-[11px] text-muted-foreground">{label}</p>
@@ -98,7 +98,9 @@ function Metric({ label, value, sub, warn }: { label: string; value: string; sub
   )
 }
 
-export function MemoBody({ deal, partner }: { deal: Deal; partner?: Partner }) {
+// internal: the same memo for the 1Oak team (the internal Deal Memo tab puts the full underwriting under it). Names the
+// borrower and sponsors, and drops the partner-only wording.
+export function MemoBody({ deal, partner, internal }: { deal: Deal; partner?: Partner; internal?: boolean }) {
   const s = useStore()
   const m = useDealMemo(deal)
   const cap = dealCapital(s, deal.id)
@@ -116,8 +118,9 @@ export function MemoBody({ deal, partner }: { deal: Deal; partner?: Partner }) {
         <div className="relative flex flex-wrap items-center gap-5">
           <GradeRing memo={m} size={76} onDark />
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#e4c386]">1Oak credit view · {deal.stage === 'Escrow' ? 'Closing' : deal.stage}</p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight">{deal.asset_class} {deal.loan_type.toLowerCase()} loan · {deal.city}, {deal.state}</h2>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#e4c386]">{internal ? 'Internal credit memo · confidential' : '1Oak credit view'} · {deal.stage === 'Escrow' ? 'Closing' : deal.stage}</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight">{internal ? `${deal.borrower} · ${deal.property}, ${deal.city}, ${deal.state}` : `${deal.asset_class} ${deal.loan_type.toLowerCase()} loan · ${deal.city}, ${deal.state}`}</h2>
+            {internal && <p className="mt-0.5 text-sm text-[#fafaf8]/75">{deal.asset_class} {deal.loan_type.toLowerCase()} loan · originated by {deal.assigned_to || 'unassigned'}</p>}
             <p className="mt-1 text-sm text-[#fafaf8]/75">{fmtFull(deal.loan_amount)} first lien · {deal.term_months} months · {m.verdict.toLowerCase()} ({m.strength}/100) · data confidence {m.confidence}%</p>
           </div>
           {coupon != null && <div className="rounded-lg border border-[#e4c386]/30 bg-white/5 px-4 py-2.5 text-right"><p className="text-[11px] text-[#fafaf8]/70">Your coupon</p><p className="text-2xl font-semibold tabular-nums text-[#e4c386]">{coupon.toFixed(2)}%</p></div>}
@@ -164,7 +167,7 @@ export function MemoBody({ deal, partner }: { deal: Deal; partner?: Partner }) {
 
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section icon={Landmark} title="Where your capital sits" desc="First lien: every dollar of sponsor equity is lost before ours">
+        <Section icon={Landmark} title={internal ? 'Capital position' : 'Where your capital sits'} desc="First lien: every dollar of sponsor equity is lost before ours">
           <div className="flex h-36 gap-3">
             <div className="flex w-24 flex-col overflow-hidden rounded-lg border text-[11px] font-medium">
               <span className="flex flex-col items-center justify-center bg-foreground/[0.04] text-muted-foreground" style={{ height: `${Math.max(14, m.cushion)}%` }}>Equity<span className="tabular-nums">{pct(m.cushion)}</span></span>
@@ -222,6 +225,13 @@ export function MemoBody({ deal, partner }: { deal: Deal; partner?: Partner }) {
               <li className="flex justify-between"><span className="text-muted-foreground">Monthly income</span><span className="font-semibold tabular-nums">{fmtFull((ticket * coupon!) / 1200)}</span></li>
               <li className="flex justify-between"><span className="text-muted-foreground">Over the term</span><span className="tabular-nums">{fmtFull(((ticket * coupon!) / 1200) * deal.term_months)}</span></li>
               <li className="flex justify-between"><span className="text-muted-foreground">Less processing fee</span><span className="tabular-nums">-{fmtFull((ticket * partner.processing_fee_pct) / 100)}</span></li>
+            </ul>
+          ) : internal ? (
+            <ul className="grid content-start gap-2 rounded-lg bg-muted/50 p-3 text-sm">
+              <li className="flex justify-between"><span className="text-muted-foreground">Partners committed</span><span className="font-semibold tabular-nums">{fmtUsd(cap.committed)}</span></li>
+              <li className="flex justify-between"><span className="text-muted-foreground">Indicated</span><span className="tabular-nums">{fmtUsd(cap.indicated)}</span></li>
+              <li className="flex justify-between"><span className="text-muted-foreground">1Oak fund hold</span><span className="tabular-nums">{fmtUsd(cap.oakHold)}</span></li>
+              <li className="flex justify-between"><span className="text-muted-foreground">Shared with</span><span className="tabular-nums">{deal.shared_with.length} partner{deal.shared_with.length === 1 ? '' : 's'}</span></li>
             </ul>
           ) : <div className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">Partners see their own coupon and income on an example allocation here.</div>}
           <div>
